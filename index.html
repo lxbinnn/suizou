@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7ef">
-<meta name="amap-service" content="">
+<meta name="amap-service" content="https://1580821310-f4e9je75x7.ap-guangzhou.tencentscf.com">
 <title>随走 · 懒人旅行助手</title>
 <style>
 :root{--bg:#f5f7ef;--paper:#fff;--ink:#19332b;--muted:#68796e;--line:#e1e8dd;--green:#215941;--accent:#d7e99a;--soft:#edf3e2;--orange:#c66d36;--shadow:0 8px 28px #193b2510;}
@@ -525,13 +525,19 @@ function safeSource(url){try{const u=new URL(url);return u.protocol==='https:'?u
    页面中试用的 Key 只存在于当前页面内存，不在 localStorage、备份或导航链接中出现。 */
 const mapService=document.querySelector('meta[name="amap-service"]')?.content.trim().replace(/\/+$/,'')||'';
 let sessionMapKey='';
-const hasMapService=()=>!!sessionMapKey||/^https:\/\//.test(mapService);
+const PROXY_KEY='suizou-private-cloud-v1';
+function validProxyAddress(raw){try{const u=new URL(raw);if(u.protocol!=='https:'||!u.hostname.endsWith('.tencentscf.com')||u.username||u.password||u.port||u.search||u.hash||(u.pathname!=='/'&&u.pathname!==''))return '';return u.origin;}catch{return '';}}
+let cloudProxy={url:validProxyAddress(mapService),code:''};
+try{const saved=JSON.parse(localStorage.getItem(PROXY_KEY)||'null');if(saved&&validProxyAddress(saved.url)&&/^[A-Za-z0-9_-]{24,128}$/.test(saved.code))cloudProxy={url:validProxyAddress(saved.url),code:saved.code};}catch{}
+const hasMapService=()=>!!sessionMapKey||!!(cloudProxy.url&&cloudProxy.code);
 function cnURL(base,params){const u=new URL(base);for(const [k,v] of Object.entries(params))if(v!==''&&v!=null)u.searchParams.set(k,String(v));return u;}
+async function proxyJSON(url,code,payload,ms=4500){const controller=new AbortController();const t=setTimeout(()=>controller.abort(),ms);try{const r=await fetch(url+'/amap',{method:'POST',signal:controller.signal,headers:{Accept:'application/json','Content-Type':'application/json',Authorization:'Bearer '+code},body:JSON.stringify(payload),cache:'no-store'});if(!r.ok)throw Error('云端查询失败 '+r.status);const j=await r.json();if(!j||typeof j!=='object')throw Error('无效数据');return j;}finally{clearTimeout(t);}}
 async function amap(path,params,ms=4500){
  if(!state.profile.online||!hasMapService()||!navigator.onLine)throw Error('未连接高德服务');
- const url=cnURL((sessionMapKey?'https://restapi.amap.com':mapService)+path,params);
- if(sessionMapKey)url.searchParams.set('key',sessionMapKey);
- const j=await getJSON(url,ms);if(String(j.status)!=='1')throw Error('高德未返回结果');return j;
+ let j;
+ if(sessionMapKey){const url=cnURL('https://restapi.amap.com'+path,params);url.searchParams.set('key',sessionMapKey);j=await getJSON(url,ms);}
+ else{j=await proxyJSON(cloudProxy.url,cloudProxy.code,{path,params},ms);}
+ if(String(j.status)!=='1')throw Error('高德未返回结果');return j;
 }
 async function districts(query){
  if(!state.profile.online)throw Error('已关闭联网');
@@ -648,8 +654,19 @@ async function cnRoute(origin,item,city,mode){
 }
 function fetchDriving(origin,item,city){return cnRoute(origin,item,city,'car');}
 function connectionModal(){
- modal('国内数据服务','<p class="muted">天气和区县查询使用 UAPI。高德导航可直接使用。自动查询分段路况、公交耗时和场所营业时间需连接高德 Web 服务。</p><p class="hint">'+(hasMapService()?'已配置高德服务，查询结果以实际返回为准。':'尚未配置高德服务，仍可使用地图导航。')+'</p><form id="cnKeyForm"><label class="label" for="cnKey">个人试用 · 高德 Web 服务 Key</label><input id="cnKey" type="password" autocomplete="off" maxlength="80" placeholder="仅本次打开有效"><p class="tiny">仅在自己的设备上试用。密钥只用于请求高德，刷新即清除。公开部署请由站点维护者在 amap-service 配置 HTTPS 代理，勿把密钥写进公开文件。</p><button class="btn primary block" type="submit">连接并刷新</button></form>'+(sessionMapKey?btn('disconnect','清除本次密钥','light block'):''));
+ const connected=cloudProxy.url&&cloudProxy.code;
+ const cloudStatus=connected?'已验证并记住个人云服务访问设置。实际数据以最新查询结果为准。':'首次连接后自动记住访问设置，下次打开无需再输入。';
+ modal('国内数据服务','<p class="hint">'+esc(cloudStatus)+'</p><form id="proxyForm"><label class="label" for="proxyUrl">腾讯云函数地址</label><input id="proxyUrl" type="url" autocomplete="off" maxlength="150" placeholder="https://…tencentscf.com" value="'+esc(cloudProxy.url)+'" required><label class="label" for="proxyCode">个人测试访问码</label><input id="proxyCode" type="password" autocomplete="off" maxlength="128" placeholder="'+(connected?'已记住，留空使用原访问码':'首次填写一次')+'"><p class="tiny">访问码仅保存于本机浏览器，非高德 Key。位置查询只在你授权定位后发送至云函数及高德；请勿把访问码分享给他人。此服务仅限个人短期测试。</p><button class="btn primary block" type="submit">验证并记住</button></form>'+(connected?btn('disconnect-proxy','清除本机云服务访问码','light block'):'')+'<details><summary>临时直连高德（备用）</summary><form id="cnKeyForm"><label class="label" for="cnKey">个人试用 · 高德 Web 服务 Key</label><input id="cnKey" type="password" autocomplete="off" maxlength="80" placeholder="仅本次打开有效"><p class="tiny">高德密钥只用于直接请求高德，不保存。请勿写入公开文件。</p><button class="btn light block" type="submit">本次临时连接</button></form>'+(sessionMapKey?btn('disconnect','清除本次密钥','light block'):'')+'</details>');
 }
+async function connectPrivateProxy(form){
+ const url=validProxyAddress(form.querySelector('#proxyUrl').value.trim());
+ const code=form.querySelector('#proxyCode').value.trim()||(url===cloudProxy.url?cloudProxy.code:'');
+ if(!url||!/^[A-Za-z0-9_-]{24,128}$/.test(code)){announce('请检查腾讯云地址和个人测试访问码');return;}
+ const b=form.querySelector('button[type=submit]');b.disabled=true;b.textContent='正在验证…';
+ try{const j=await proxyJSON(url,code,{op:'check'},7000);if(j.ok!==true||j.service!=='suizou-private-test')throw Error('invalid');cloudProxy={url,code};sessionMapKey='';let persisted=true;try{localStorage.setItem(PROXY_KEY,JSON.stringify(cloudProxy));}catch{persisted=false;}form.querySelector('#proxyCode').value='';forgetGuide();closeModal(false);render();announce(persisted?'云服务已连接，下次打开自动使用':'已连接，但浏览器无法记住访问码');if(state.trip)backgroundRefresh('open');}
+ catch{announce('连接失败，请核对地址、访问码和云服务状态');b.disabled=false;b.textContent='验证并记住';}
+}
+
 
 
 
@@ -1171,11 +1188,11 @@ case'refresh-live':case'locate':case'fix':closeModal(false);await arrivalCheck(f
 case'clear-location':closeModal(false);cancelBackground();forgetGuide();state.status.refreshLocation=false;converted.clear();state.status.position=null;state.data.route=null;state.data.weather=null;locationHint='已停止定位';save();render();backgroundRefresh('open');break;
 case'complete':goNext(x);break;case'drawer':showDrawer();break;case'feeling':feeling();break;
 case'evidence':showEvidence();break;case'connection':connectionModal();break;
-case'disconnect':sessionMapKey='';forgetGuide();closeModal();render();break;
+case'disconnect':sessionMapKey='';forgetGuide();closeModal();render();break;case'disconnect-proxy':cloudProxy={url:validProxyAddress(mapService),code:''};try{localStorage.removeItem(PROXY_KEY);}catch{}forgetGuide();closeModal();render();announce('已清除本机云服务访问码');break;
 case'switch-stop':switchStop();break;case'alternate':skipNext(id);break;case'skip':skipNext();break;case'undo':closeModal(false);forgetGuide();if(state.backup){const z=state.backup;state.trip.items=state.trip.items.filter(y=>y.day!==z.day).concat(z.items);state.revision=z.revision;state.backup=null;save();render();announce('已撤销最近一次调整');}break;case'chat-open':openChat();break;case'chat-quick':await sendChat(b.dataset.text);break;case'settings':settingsModal();break;case'export':downloadBackup();break;case'reset-confirm':restartTravelPrompt();break;case'reset':restartTravel();break;}});
 document.addEventListener('input',e=>{const el=e.target,g=el.dataset.field;if(!g||el.type==='checkbox'||el.tagName==='SELECT')return;if(g==='statusNote'){state.status.note=el.value;}else if(Object.hasOwn(state.profile,g)){state.profile[g]=el.value;}save();});
 document.addEventListener('change',async e=>{const el=e.target;if(el.closest('#cityForm')){cityDateHint();return;}if(el.id==='importFile'){const file=el.files?.[0];if(!file)return;if(file.size>12e6){announce('备份文件过大');return;}try{const v=JSON.parse(await file.text());if(!validImport(v)||(v.otherCities!=null&&(!Array.isArray(v.otherCities)||!v.otherCities.every(c=>validImport(c)&&c.trip&&typeof c.trip.startDate==='string'))))throw Error('invalid');if(!window.confirm('确认导入备份并替换本机所有城市的行程？'))return;cancelBackground();state={...fresh(),...v,profile:{...defaultProfile(),...v.profile},status:{...fresh().status,...v.status},data:{...fresh().data,...v.data}};delete state.profile.start;delete state.profile.end;restoreCities(true);state.status.refreshLocation=false;state.view=state.trip?'plan':'setup';state.activeDay=clamp(state.activeDay,0,(state.trip?.days||1)-1);save();closeModal();render();announce('已导入备份');backgroundRefresh('open');}catch{announce('备份不是有效的随走行程文件');}return;}if(el.dataset.itemCheck){if(busy){render();return;}const x=state.trip?.items.find(y=>y.id===el.dataset.itemCheck);if(x){if(state.trip.confirmed)x.done=el.checked;else x.included=el.checked;state.backup=null;save();render();}return;}const g=el.dataset.field;if(!g)return;if(g==='delay'){state.status.delay=+el.value;if(el.closest('#feelings')){save();return;}state.status.savedAt=Date.now();if(state.status.arrived&&state.trip?.confirmed&&dayDate(state.activeDay)===dateParts(state.trip.city?.tz).date){replan('交通延误即时更新');render();}} else if(g==='online'){state.profile.online=el.checked;cancelBackground();if(el.checked)backgroundRefresh('open');}else if(g==='days'){state.profile.days=+el.value;}else if(g==='statusNote'){state.status.note=el.value;}else if(Object.hasOwn(state.profile,g)){state.profile[g]=el.value;}save();});
-document.addEventListener('submit',e=>{if(e.target.id==='cityForm'){e.preventDefault();createCity(e.target);return;}if(e.target.id==='cnKeyForm'){e.preventDefault();const v=$('#cnKey').value.trim();if(!/^[A-Za-z0-9_-]{8,80}$/.test(v)){announce('请检查高德 Web 服务 Key');return;}sessionMapKey=v;$('#cnKey').value='';forgetGuide();closeModal(false);render();if(state.trip)backgroundRefresh('open');return;}if(e.target.id==='editForm'){e.preventDefault();editSubmit(e.target);}else if(e.target.id==='chatForm'){e.preventDefault();const input=$('#chatText');if(input?.value.trim()){const t=input.value;input.value='';sendChat(t);}}});$('#overlay').addEventListener('click',e=>{if(e.target===$('#overlay'))closeModal();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#overlay').classList.contains('open'))closeModal();else if(e.target.id==='chatText'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#chatForm')?.requestSubmit();}});
+document.addEventListener('submit',e=>{if(e.target.id==='proxyForm'){e.preventDefault();connectPrivateProxy(e.target);return;}if(e.target.id==='cityForm'){e.preventDefault();createCity(e.target);return;}if(e.target.id==='cnKeyForm'){e.preventDefault();const v=$('#cnKey').value.trim();if(!/^[A-Za-z0-9_-]{8,80}$/.test(v)){announce('请检查高德 Web 服务 Key');return;}sessionMapKey=v;$('#cnKey').value='';forgetGuide();closeModal(false);render();if(state.trip)backgroundRefresh('open');return;}if(e.target.id==='editForm'){e.preventDefault();editSubmit(e.target);}else if(e.target.id==='chatForm'){e.preventDefault();const input=$('#chatText');if(input?.value.trim()){const t=input.value;input.value='';sendChat(t);}}});$('#overlay').addEventListener('click',e=>{if(e.target===$('#overlay'))closeModal();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#overlay').classList.contains('open'))closeModal();else if(e.target.id==='chatText'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#chatForm')?.requestSubmit();}});
 /* ==================== 打开、回到前台及网络恢复时的刷新 ==================== */
 const SYNC_MINUTE=60000;
 let syncVersion=0,backgroundJob=null,lastAttempt=0,syncNotice='',retryAfterJob=false;
