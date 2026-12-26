@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7ef">
-<meta name="amap-service" content="https://1580821310-f4e9je75x7.ap-guangzhou.tencentscf.com">
+<meta name="amap-service" content="">
 <title>随走 · 懒人旅行助手</title>
 <style>
 :root{--bg:#f5f7ef;--paper:#fff;--ink:#19332b;--muted:#68796e;--line:#e1e8dd;--green:#215941;--accent:#d7e99a;--soft:#edf3e2;--orange:#c66d36;--shadow:0 8px 28px #193b2510;}
@@ -231,6 +231,15 @@ input:not([type=checkbox]),select,textarea{font-size:16px;padding:9px 10px;min-h
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
+
+.goal-box{margin:8px 0;padding:10px 12px;background:#fff;border:1px solid #dce6d9;border-radius:13px;color:#174436}
+.goal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:25px}
+.goal-head strong{font-size:14px}.goal-head small{color:#718173;font-weight:500;font-size:11px;margin-left:5px}
+.mini-link{border:0;background:none;color:#075d42;font-size:12px;font-weight:700;padding:5px 6px;cursor:pointer}
+.goal-preview{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;align-items:center}.goal-pill{font-size:11px;background:#e8f3df;border-radius:8px;padding:5px 7px;max-width:100%;overflow-wrap:anywhere}
+.goal-box p{margin:4px 0}.goal-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid #e6ece3;padding:8px 0}.goal-row>div{flex:1;min-width:0}.goal-row strong,.prep-place strong{display:block;font-size:14px;overflow-wrap:anywhere}.goal-row small,.prep-place small{display:block;color:#6b8275;font-size:12px}.goal-check,.goal-x{background:#edf5e8;border:0;border-radius:10px;color:#126346;padding:8px;min-width:36px;font-weight:800;cursor:pointer}.goal-x{color:#a35149;background:#fff4f0;font-size:19px}
+.inline-chat{display:flex;gap:6px;align-items:center;margin:8px 0;min-width:0}.inline-chat input{flex:1;min-width:0;height:41px;font-size:14px;padding:8px 11px}.inline-chat .btn{flex:none;width:auto;min-height:41px;margin:0;padding:8px 14px;font-size:13px}.chat-history{border:0;background:#075d42;color:white;border-radius:11px;width:41px;height:41px;flex:none;font-size:20px;cursor:pointer}
+.prep{margin-top:10px}.prep summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-size:14px;list-style:none}.prep summary:after{content:'⌄';color:#577465}.prep[open] summary:after{content:'⌃'}.prep-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}.prep-fields .field{margin:0}.prep-fields label{font-size:12px}.prep-fields input{min-width:0;padding:8px;font-size:13px}.prep-fields>.btn{grid-column:1/-1;margin:2px 0}.prep-check{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #e8ede5;font-size:13px}.prep-check input{flex:none;width:19px;height:19px}.prep-place{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #e8ede5}.prep-place a,.share-actions a{font-size:12px;color:#065b44;white-space:nowrap}.share-actions{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0 3px}.share-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:44vh;overflow:auto;font:13px/1.6 system-ui;color:#154533}.quick-live{gap:5px}.quick-live button{font-size:12px;padding:8px;min-width:0}.chat-info .mini-link{margin-left:auto}
 </style>
 </head>
 <body>
@@ -386,7 +395,7 @@ async function createCity(form){
  if(!name){$('#nextCity').focus();announce('请填写城市名称');return;}
  if(!date||!Number.isInteger(days)||days<1||days>10)return;
  const prefs=Array.from(form.querySelectorAll('[data-action="city-pref"].selected'),b=>b.dataset.value);
- const parent=state,profile={...state.profile,destination:name,date,days,prefs,note:''};
+ const parent=state,profile={...state.profile,destination:name,date,days,prefs,note:'',goals:[],arrivalTime:'',departureTime:'',stay:'',budgetCny:''};
  stopPreviousCity();const token=++opToken;cityOperation=token;busy=true;busyLabel='正在添加城市';
  const valid=()=>cityOperation===token&&opToken===token&&state===parent;
  const online=profile.online&&navigator.onLine!==false;
@@ -428,7 +437,7 @@ function removeCityPrompt(id){
  const target=allCities().find(row=>row.trip.id===id);
  if(!target)return;
  const t=target.trip,last=allCities().length===1;
- const message='将删除「'+t.city.name+'」（'+cityRange(t)+'）的计划、完成记录和对话。'+
+ const message='将删除「'+t.city.name+'」（'+cityRange(t)+'）的计划、目标、完成记录和对话。'+
   (target.status.arrived?'该城市的实时旅行也会结束。':'')+
   (last?'这是最后一座城市，删除后将回到出发计划。':'其他城市的行程会保留。')+'此操作无法撤销。';
  travelConfirm('删除'+t.city.name+'的行程？',message,'city-remove-ok','确认删除',t.id,'city-list');
@@ -477,7 +486,7 @@ function restartTravel(){
  announce('已重新开始，可以规划新的旅行');
 }
 
-function defaultProfile(){return {destination:'',date:dateParts().date,days:2,people:'独自',pace:'normal',budget:'mid',transport:'public',prefs:['food','sight'],note:'',online:true};}
+function defaultProfile(){return {destination:'',date:dateParts().date,days:2,people:'独自',pace:'normal',budget:'mid',transport:'public',prefs:['food','sight'],note:'',online:true,goals:[],arrivalTime:'',departureTime:'',stay:'',budgetCny:'',aiConsent:false};}
 function fresh(){return {version:VERSION,otherCities:[],view:'setup',profile:defaultProfile(),trip:null,activeDay:0,status:{arrived:false,energy:'normal',hungry:false,traffic:'unknown',delay:0,note:'',position:null,savedAt:null},data:{weather:null,places:null,route:null},revision:null,backup:null,chat:freshChat()};}
 let storageOK=true,storageMessage='',state=fresh(),busy=false,busyLabel='',opToken=0,toastTimer,modalFocus=null;
 function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return;const s=JSON.parse(raw);if(s.version!==VERSION||!s.profile||!Array.isArray(s.profile.prefs))throw Error('unsupported');state={...fresh(),...s,profile:{...defaultProfile(),...s.profile},status:{...fresh().status,...s.status},data:{...fresh().data,...s.data}};delete state.profile.start;delete state.profile.end;if(state.trip&&!Array.isArray(state.trip.items))state.trip=null;if(!['setup','plan','live'].includes(state.view))state.view='setup';if(!state.trip&&state.view!=='setup')state.view='setup';state.profile.prefs=state.profile.prefs.filter(x=>PREFS.includes(x));if(!state.profile.prefs.length)state.profile.prefs=['food','sight'];if(state.trip)state.activeDay=clamp(state.activeDay,0,state.trip.days-1);chatState();if(state.trip){const p=state.data.places;if(p?.cityKey===state.trip.city.key)state.data.places={...p,list:mergePlaces(p.list||[],curatedPlaces(state.trip.city))};else state.data.places={cityKey:state.trip.city.key,at:null,list:curatedPlaces(state.trip.city)};}}catch{state=fresh();storageMessage='读取历史失败，已启用新的本机行程。';}}
@@ -526,7 +535,7 @@ function safeSource(url){try{const u=new URL(url);return u.protocol==='https:'?u
 const mapService=document.querySelector('meta[name="amap-service"]')?.content.trim().replace(/\/+$/,'')||'';
 let sessionMapKey='';
 const PROXY_KEY='suizou-private-cloud-v1';
-function validProxyAddress(raw){try{const u=new URL(raw);if(u.protocol!=='https:'||!u.hostname.endsWith('.tencentscf.com')||u.username||u.password||u.port||u.search||u.hash||(u.pathname!=='/'&&u.pathname!==''))return '';return u.origin;}catch{return '';}}
+function validProxyAddress(raw){try{const u=new URL(raw);if(u.protocol!=='https:'||!(u.hostname.endsWith('.tencentscf.com')||u.origin===location.origin)||u.username||u.password||u.port||u.search||u.hash||(u.pathname!=='/'&&u.pathname!==''))return '';return u.origin;}catch{return '';}}
 let cloudProxy={url:validProxyAddress(mapService),code:''};
 try{const saved=JSON.parse(localStorage.getItem(PROXY_KEY)||'null');if(saved&&validProxyAddress(saved.url)&&/^[A-Za-z0-9_-]{24,128}$/.test(saved.code))cloudProxy={url:validProxyAddress(saved.url),code:saved.code};}catch{}
 const hasMapService=()=>!!sessionMapKey||!!(cloudProxy.url&&cloudProxy.code);
@@ -655,8 +664,8 @@ async function cnRoute(origin,item,city,mode){
 function fetchDriving(origin,item,city){return cnRoute(origin,item,city,'car');}
 function connectionModal(){
  const connected=cloudProxy.url&&cloudProxy.code;
- const cloudStatus=connected?'已验证并记住个人云服务访问设置。实际数据以最新查询结果为准。':'首次连接后自动记住访问设置，下次打开无需再输入。';
- modal('国内数据服务','<p class="hint">'+esc(cloudStatus)+'</p><form id="proxyForm"><label class="label" for="proxyUrl">腾讯云函数地址</label><input id="proxyUrl" type="url" autocomplete="off" maxlength="150" placeholder="https://…tencentscf.com" value="'+esc(cloudProxy.url)+'" required><label class="label" for="proxyCode">个人测试访问码</label><input id="proxyCode" type="password" autocomplete="off" maxlength="128" placeholder="'+(connected?'已记住，留空使用原访问码':'首次填写一次')+'"><p class="tiny">访问码仅保存于本机浏览器，非高德 Key。位置查询只在你授权定位后发送至云函数及高德；请勿把访问码分享给他人。此服务仅限个人短期测试。</p><button class="btn primary block" type="submit">验证并记住</button></form>'+(connected?btn('disconnect-proxy','清除本机云服务访问码','light block'):'')+'<details><summary>临时直连高德（备用）</summary><form id="cnKeyForm"><label class="label" for="cnKey">个人试用 · 高德 Web 服务 Key</label><input id="cnKey" type="password" autocomplete="off" maxlength="80" placeholder="仅本次打开有效"><p class="tiny">高德密钥只用于直接请求高德，不保存。请勿写入公开文件。</p><button class="btn light block" type="submit">本次临时连接</button></form>'+(sessionMapKey?btn('disconnect','清除本次密钥','light block'):'')+'</details>');
+ const publicHosted=!!cloudProxy.url&&cloudProxy.url===location.origin;const cloudStatus=publicHosted?'网站服务：填写你自己的访客邀请凭证，无需申请 API Key。下次自动记住。':connected?'已验证并记住个人云服务访问设置。实际数据以最新查询结果为准。':'公开体验默认无个人 Key。仅项目所有者可连接自己的测试后端。';
+ modal('国内数据服务','<p class="hint">'+esc(cloudStatus)+'</p><form id="proxyForm"><label class="label" for="proxyUrl">腾讯云函数地址</label><input id="proxyUrl" type="url" autocomplete="off" maxlength="150" placeholder="https://…tencentscf.com" value="'+esc(cloudProxy.url)+'" required><label class="label" for="proxyCode">邀请凭证 / 个人测试访问码</label><input id="proxyCode" type="password" autocomplete="off" maxlength="128" placeholder="'+(connected?'已记住，留空使用原访问码':'首次填写一次')+'"><p class="tiny">访问码仅保存于本机浏览器，非高德 Key。位置查询只在你授权定位后发送至云函数及高德；请勿把访问码分享给他人。个人测试凭证仅供所有者，公开邀请模式使用各自独立凭证。不要把私人访问码分享给他人。</p><button class="btn primary block" type="submit">验证并记住</button></form>'+(connected?btn('disconnect-proxy','清除本机云服务访问码','light block'):'')+'<details><summary>临时直连高德（备用）</summary><form id="cnKeyForm"><label class="label" for="cnKey">个人试用 · 高德 Web 服务 Key</label><input id="cnKey" type="password" autocomplete="off" maxlength="80" placeholder="仅本次打开有效"><p class="tiny">高德密钥只用于直接请求高德，不保存。请勿写入公开文件。</p><button class="btn light block" type="submit">本次临时连接</button></form>'+(sessionMapKey?btn('disconnect','清除本次密钥','light block'):'')+'</details>');
 }
 async function connectPrivateProxy(form){
  const url=validProxyAddress(form.querySelector('#proxyUrl').value.trim());
@@ -753,17 +762,17 @@ function adaptiveWindow(day,city,live=false){
 }
 function nightOption(hungry=false){return {id:null,name:hungry?'就近补给，寻找仍营业的餐食':'轻松休息 / 返回住宿',type:hungry?'food':'relax',indoor:true,search:hungry?'附近仍在营业的餐厅':'附近住宿',source:'状态建议'};}
 function createDay(day,city,w,used){const p=state.profile,win=adaptiveWindow(day,city);let now=win.start,end=win.end,origin=city;
- if(win.night||end-now<30){const rest=makeItem(nightOption(p.prefs[0]==='food'),day,now,0,'当地时间已晚，优先休息或确认附近仍营业的补给点');rest.duration=Math.max(1,Math.min(30,1439-now));return [rest];}const result=[];let idx=0,mealLunch=false,mealDinner=false;const family=p.people==='亲子'||p.people==='家人';const max=Math.max(2,({slow:3,normal:4,fast:6}[p.pace]||4)-(family?1:0));let activities=0,guard=0;while(now+30<=end&&guard++<10){let type,reason;if(!mealLunch&&now>=690&&now<890){type='food';mealLunch=true;reason='午餐 / 补充体力';}else if(!mealDinner&&now>=1050){type='food';mealDinner=true;reason='晚餐 / 当地美食';}else if(activities<max){type=pickType(day+idx,p.prefs,w,null);reason=severe(w)?'优先室内，避开不适宜的天气':'按你的偏好和地点距离选择';activities++;}else if(!mealLunch&&now<690&&end>=730){now=690;continue;}else if(!mealDinner&&now<1050&&end>=1110){now=1050;continue;}else break;const poi=candidate(type,origin,used,w,severe(w),day+idx);const gap=result.length?travelTime(origin,poi,p.transport):0;let start=now+gap;const dur=p.pace==='fast'?Math.max(35,(TYPES[poi.type]?.[2]||60)-10):TYPES[poi.type]?.[2]||60;if(start+Math.min(dur,30)>end)break;const item=makeItem(poi,day,start,result.length,reason);item.duration=Math.min(dur,end-start);if(poi.id)used.add(poi.id);result.push(item);if(coord(poi))origin=poi;now=start+item.duration+(family?20:10);idx++;}if(!result.length){result.push(makeItem(candidate(p.prefs[0]||'relax',city,used,w,false,day),day,win.start,0,'依据当前时间先安排一个轻松的起点'));result[0].duration=Math.max(1,Math.min(result[0].duration,end-win.start,1439-win.start));}return result;}
+ if(end-now<30&&(p.arrivalTime||p.departureTime))return [];if(win.night||end-now<30){const rest=makeItem(nightOption(p.prefs[0]==='food'),day,now,0,'当地时间已晚，优先休息或确认附近仍营业的补给点');rest.duration=Math.max(1,Math.min(30,1439-now));return [rest];}const result=[];let idx=0,mealLunch=false,mealDinner=false;const family=p.people==='亲子'||p.people==='家人';const max=Math.max(2,({slow:3,normal:4,fast:6}[p.pace]||4)-(family?1:0));let activities=0,guard=0;while(now+30<=end&&guard++<10){let type,reason;if(!mealLunch&&now>=690&&now<890){type='food';mealLunch=true;reason='午餐 / 补充体力';}else if(!mealDinner&&now>=1050){type='food';mealDinner=true;reason='晚餐 / 当地美食';}else if(activities<max){type=pickType(day+idx,p.prefs,w,null);reason=severe(w)?'优先室内，避开不适宜的天气':'按你的偏好和地点距离选择';activities++;}else if(!mealLunch&&now<690&&end>=730){now=690;continue;}else if(!mealDinner&&now<1050&&end>=1110){now=1050;continue;}else break;const poi=candidate(type,origin,used,w,severe(w),day+idx);const gap=result.length?travelTime(origin,poi,p.transport):0;let start=now+gap;const dur=p.pace==='fast'?Math.max(35,(TYPES[poi.type]?.[2]||60)-10):TYPES[poi.type]?.[2]||60;if(start+Math.min(dur,30)>end)break;const item=makeItem(poi,day,start,result.length,reason);item.duration=Math.min(dur,end-start);if(poi.id)used.add(poi.id);result.push(item);if(coord(poi))origin=poi;now=start+item.duration+(family?20:10);idx++;}if(!result.length){result.push(makeItem(candidate(p.prefs[0]||'relax',city,used,w,false,day),day,win.start,0,'依据当前时间先安排一个轻松的起点'));result[0].duration=Math.max(1,Math.min(result[0].duration,end-win.start,1439-win.start));}return result;}
 function generateItinerary(){const t=state.trip,used=new Set();t.items=[];for(let d=0;d<t.days;d++)t.items.push(...createDay(d,t.city,weatherFor(d),used));t.confirmed=false;state.activeDay=0;state.revision=null;state.backup=null;}
 function replan(reason='状态更新',automatic=false){if(!state.trip)return;const d=state.activeDay,old=items(d),status=actualStatus(),p=state.profile,w=dayDate(d)===dateParts(state.trip.city.tz).date&&state.status.arrived?freshConditions():weatherFor(d,true);const win=adaptiveWindow(d,state.trip.city,true),today=win.today,start=win.start,end=win.end;const activeStatus=today?status:{...status,energy:'normal',hungry:false,traffic:'unknown',delay:0};state.backup={day:d,items:clone(old),revision:state.revision};
  const fixed=old.filter(x=>x.done||x.locked||x.skipped||!x.included||(automatic&&preserveOnRefresh(x))),pending=old.filter(x=>!fixed.includes(x)),used=new Set(state.trip.items.filter(x=>x.day!==d||fixed.includes(x)).map(x=>x.placeId).filter(Boolean));const notes=[];let cursor=start,origin=getOrigin(),result=[];
  const lockedTimes=fixed.filter(x=>x.included&&!x.done&&(x.locked||preserveOnRefresh(x))).map(x=>({start:minutes(x.time),end:minutes(x.time)+x.duration,item:x})).sort((a,b)=>a.start-b.start);
  const energy=activeStatus.energy,limit=win.night?1:energy==='exhausted'?1:energy==='tired'?3:(start>=1140?2:99);
- if(activeStatus.hungry&&pending.length){pending.sort((a,b)=>(b.type==='food')-(a.type==='food'));if(!pending.some(x=>x.type==='food')){const poi=candidate('food',origin,used,w,false,0);pending.unshift(makeItem(poi,d,cursor,0,'你说饿了，先安排吃饭'));}notes.push('优先安排吃饭');}
+ pending.sort((a,b)=>goalPriority(b)-goalPriority(a));if(activeStatus.hungry&&pending.length){pending.sort((a,b)=>(b.type==='food')-(a.type==='food'));if(!pending.some(x=>x.type==='food')){const poi=candidate('food',origin,used,w,false,0);pending.unshift(makeItem(poi,d,cursor,0,'你说饿了，先安排吃饭'));}notes.push('优先安排吃饭');}
  if(severe(w)){pending.sort((a,b)=>(Number(b.indoor)-Number(a.indoor)));notes.push('天气不适合长时间户外活动，优先室内');}if(activeStatus.hungry)pending.sort((a,b)=>(b.type==='food')-(a.type==='food'));
  if(energy==='tired'||energy==='exhausted')notes.push('降低节奏，把不急的项目留待之后');
  if(activeStatus.traffic==='busy'||activeStatus.traffic==='delay')notes.push('根据你反馈的路况增加交通缓冲');if(activeStatus.delay)notes.push(`当前预计延误 ${activeStatus.delay} 分钟`);if(today&&status.arrived)notes.unshift(`目的地当地时间 ${clock(win.now)}，从可出发时刻 ${clock(start)} 重新安排`);if(win.night)notes.push('当地已进入夜间，优先休息或就近补给，不安排长距离游览');let count=0;
- for(const original of pending){let item={...original,postponed:false};if(win.night&&count===0){const replaced=makeItem(nightOption(activeStatus.hungry),d,cursor,item.order,'夜间以休息或就近补给为主，请确认实际营业时间');item={...replaced,id:item.id,day:d,duration:Math.min(30,Math.max(1,end-start)),originalName:original.originalName||original.name};}else if(severe(w)&&!item.indoor){const type=item.type==='nature'||item.type==='sight'?'culture':item.type;const alt=candidate(type,origin,used,w,true,count);if(automatic&&!alt.id){result.push({...original,postponed:true,note:original.note||'暂时没有合适的室内地点，保留原地点待定'});continue;}let replaced=makeItem(alt,d,cursor,item.order,`因天气将「${item.name}」调整为室内方案`);item={...replaced,id:item.id,day:d,originalName:original.originalName||original.name};}
+ for(const original of pending){let item={...original,postponed:false};if(protectedGoal(original)&&(win.night||severe(w)&&!item.indoor)){result.push({...original,postponed:true,note:'旅行目标保留；天气或时间不合适，待重新安排'});continue;}if(win.night&&count===0){const replaced=makeItem(nightOption(activeStatus.hungry),d,cursor,item.order,'夜间以休息或就近补给为主，请确认实际营业时间');item={...replaced,id:item.id,day:d,duration:Math.min(30,Math.max(1,end-start)),originalName:original.originalName||original.name};}else if(severe(w)&&!item.indoor){const type=item.type==='nature'||item.type==='sight'?'culture':item.type;const alt=candidate(type,origin,used,w,true,count);if(automatic&&!alt.id){result.push({...original,postponed:true,note:original.note||'暂时没有合适的室内地点，保留原地点待定'});continue;}let replaced=makeItem(alt,d,cursor,item.order,`因天气将「${item.name}」调整为室内方案`);item={...replaced,id:item.id,day:d,originalName:original.originalName||original.name};}
  const route=state.data.route;const gap=win.night?0:route?.itemId===item.id&&route?.at&&Date.now()-route.at<30*60e3&&route.to&&distance(route.to,item)<.03&&p.transport==='car'&&coord(status.position)&&count===0?Math.max(0,Math.ceil(route.duration*(activeStatus.traffic==='delay'?1.8:activeStatus.traffic==='busy'?1.35:1))):travelTime(origin,item,p.transport,activeStatus.traffic);const planned=Math.max(cursor+gap,cursor);let begin=planned;const duration=energy==='exhausted'?Math.min(item.duration,40):energy==='tired'?Math.min(item.duration,60):item.duration;
  for(const f of lockedTimes){if(begin<f.end&&begin+duration>f.start)begin=f.end+10;}
  if(count>=limit||begin+duration>end||begin>=1440){result.push({...original,postponed:true,note:original.note||'今日时间或体力不足，暂缓；可编辑重新安排'});continue;}
@@ -777,7 +786,7 @@ function hero(title,desc,extra=''){return `<section class="hero"><div class="eye
 function btn(action,label,cls='primary block',extra=''){return `<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${label}</button>`;}
 function renderSetup(){const p=state.profile;return `${hero('今天，想去哪儿？','告诉我你的旅行方式，剩下的交给随走。','<div class="hero-foot"><span>实时天气</span><span>顺路规划</span><span>随时调整</span></div>')}
 <section class="card"><h2>📍 去哪儿</h2>${field('目的地城市','destination',p.destination,'text','placeholder="例如：成都、东京、Paris" maxlength="80" autocomplete="off"')}<div class="grid2">${field('出发日期','date',p.date,'date','required')}<div class="field"><label for="days">旅行天数</label><select id="days" data-field="days">${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${p.days===i+1?'selected':''}>${i+1} 天</option>`).join('')}</select></div></div><div class="hint" style="margin-bottom:13px">抵达后，自动根据当地时间和你的状态调整行程。</div><div class="field"><span class="label">和谁一起</span>${options('people',{'独自':'独自','情侣':'情侣','朋友':'朋友','亲子':'亲子','家人':'家人'},p.people)}</div></section>
-<section class="card"><h2>🎒 想怎么玩</h2><div class="field"><span class="label">旅行偏好（可多选，先选的优先）</span><div class="chips">${PREFS.map(k=>chip('prefs',k,TYPES[k][0]+' '+TYPES[k][1],p.prefs.includes(k))).join('')}</div></div><div class="field"><span class="label">节奏</span>${options('pace',PACE,p.pace)}</div><div class="field"><span class="label">预算倾向（不含实时价格）</span>${options('budget',BUDGET,p.budget)}</div><div class="field"><span class="label">交通方式</span>${options('transport',TRANS,p.transport)}</div><div class="field"><label for="note">其他需求（选填）</label><textarea id="note" data-field="note" maxlength="200" placeholder="如：带小朋友、想睡到自然醒、不吃辣...">${esc(p.note)}</textarea><div class="tiny">备注随计划保存，自动规则依据上方结构化选项。亲子和家人行程减少景点数量，留更多休息时间。</div></div></section>
+${goalSection()}${setupPrep()}<section class="card"><h2>🎒 想怎么玩</h2><div class="field"><span class="label">旅行偏好（可多选，先选的优先）</span><div class="chips">${PREFS.map(k=>chip('prefs',k,TYPES[k][0]+' '+TYPES[k][1],p.prefs.includes(k))).join('')}</div></div><div class="field"><span class="label">节奏</span>${options('pace',PACE,p.pace)}</div><div class="field"><span class="label">预算倾向（不含实时价格）</span>${options('budget',BUDGET,p.budget)}</div><div class="field"><span class="label">交通方式</span>${options('transport',TRANS,p.transport)}</div><div class="field"><label for="note">其他需求（选填）</label><textarea id="note" data-field="note" maxlength="200" placeholder="如：带小朋友、想睡到自然醒、不吃辣...">${esc(p.note)}</textarea><div class="tiny">备注随计划保存，自动规则依据上方结构化选项。亲子和家人行程减少景点数量，留更多休息时间。</div></div></section>
 <section class="card"><div class="row spread"><div><h3 style="margin:0">联网获取最新数据</h3><div class="tiny">打开行程或返回页面时自动更新天气和地点。关闭后使用本机数据。</div></div><input type="checkbox" aria-label="联网获取数据" data-field="online" ${p.online?'checked':''}></div></section>${btn('generate',busy?`<span class="loader"></span> ${esc(busyLabel)}`:'生成我的旅行计划 →','primary block',busy?'disabled':'')}${state.trip?`<p class="tiny" style="text-align:center">再次生成只替换当前城市计划。去其他城市请点「新增城市」。</p>`:''}<details class="details"><summary>数据与隐私</summary>${btn('connection','国内数据服务','light block')}<p class="muted">行程与个人状态保存在本机。联网时使用 UAPI 查询城市和天气，抵达后按授权位置查询区县。配置高德服务后可向高德发送出发地和目的地坐标、地点名，查询路线和营业时间。网络错误、接口限流或离线时仍保留本地计划。</p></details>`;}
 function dataSummary(){const {weather:w,places:p,route:r}=state.data;return '<details class="details"><summary>数据来源与更新时间</summary><p class="muted">天气 · '+(w?.at?esc((w.source||'本机缓存')+' '+formatStamp(w.at)):'未取得')+(w?.error?'（更新失败）':'')+'</p><p class="muted">地点 · '+(hasMapService()?'高德地图 / ':'')+'本地精选及已保存的地点 · '+(p?.list?.length||0)+' 个候选'+(p?.at?' · '+formatStamp(p.at):'')+'</p><p class="muted">路线 · '+(r?.at&&r.itemId===nextItem()?.id&&r.source==='高德路线规划'?'高德地图 '+formatStamp(r.at):'未取得当前线路')+'。未核实的路况和临时公告以现场及官方通知为准。</p></details>';}
 /* 行程概览与分日明细。概览直接从已保存的当前行程派生，自动跟随每次调整。 */
@@ -802,12 +811,12 @@ function compactPlanSummary(){
  return '<section class="plan-summary"><div class="plan-summary-text"><h1>'+esc(t.city.name)+' <span>· '+t.days+' 日游</span></h1><p>'+esc(shortDate(t.startDate))+'–'+esc(shortDate(plusDate(t.startDate,t.days-1)))+' · '+status+' · '+esc(TRANS[p.transport]||'')+'</p></div>'+action+'</section>';
 }
 function planTools(){
- return '<div class="plan-tools"><button type="button" class="plan-talk" data-action="chat-open">✦ 和随走聊聊</button>'+btn('update-plan',busy?'刷新中…':'↻ 刷新','light','aria-label="刷新地点和天气" '+(busy?'disabled':''))+btn('to-setup','偏好','light','aria-label="修改旅行偏好"')+btn('settings','管理','light','aria-label="行程管理"')+'</div>';
+ return '<div class="plan-tools"><button type="button" class="plan-talk" data-action="share-open">保存 / 分享</button>'+btn('update-plan',busy?'刷新中…':'↻ 刷新','light','aria-label="刷新地点和天气" '+(busy?'disabled':''))+btn('to-setup','偏好','light','aria-label="修改旅行偏好"')+btn('settings','管理','light','aria-label="行程管理"')+'</div>';
 }
 function itemCard(x,prev=null){
  const type=TYPES[x.type]||TYPES.custom,dist=distance(prev,x),gap=prev&&coord(prev)&&coord(x)?travelTime(prev,x,state.profile.transport,state.status.arrived?state.status.traffic:'unknown'):null;
  const isDone=x.done&&state.trip.confirmed;
- const flags=[x.locked?'已锁定':'',x.postponed?'暂缓':'',!x.included?'未纳入':'',x.source==='待选地点'?'待选地点':'',isDone?'已完成':''].filter(Boolean);
+ const flags=[protectedGoal(x)?'目标优先':'',x.locked?'已锁定':'',x.postponed?'暂缓':'',!x.included?'未纳入':'',x.source==='待选地点'?'待选地点':'',isDone?'已完成':''].filter(Boolean);
  return `<article class="route-card ${isDone?'done':''} ${!x.included||x.postponed?'disabled-item':''}"><label class="check"><input type="checkbox" aria-label="${state.trip.confirmed?'完成':'纳入'} ${esc(x.name)}" data-item-check="${esc(x.id)}" ${(state.trip.confirmed?x.done:x.included)?'checked':''} ${state.trip.confirmed&&!x.included?'disabled':''}></label><details class="item-expand" data-item-id="${esc(x.id)}"><summary class="route-summary"><span class="time">${esc(x.time)}</span><span class="route-name"><strong>${esc(x.name)}</strong><small>${type[0]} ${type[1]} · ${x.duration} 分钟${flags.length?' · '+flags.join(' · '):''}</small></span><span class="route-chevron" aria-hidden="true">⌄</span></summary><div class="route-detail"><p>${esc(x.source||'手动添加')}${x.indoor?' · 室内':''}${gap!==null?` · 距前一站约 ${dist.toFixed(1)} km / ${gap} 分（估算）`:''}</p>${safeSource(x.mapSource)?`<p><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(safeSource(x.mapSource))}">查看地点来源 ↗</a></p>`:''}${x.note?`<p>${esc(x.note)}</p>`:''}${x.opening?`<p>地图营业时间标签：${esc(x.opening)}（出发前核实）</p>`:''}${x.originalName?`<p>原活动：${esc(x.originalName)}</p>`:''}<div class="actions">${x.included&&!x.postponed?`<a class="icon-btn link-button" href="${esc(mapLink(x,state.trip.confirmed?'route':'search'))}" target="_blank" rel="noopener noreferrer">高德地图 ↗</a>`:''}<button class="icon-btn" data-action="edit" data-id="${esc(x.id)}">编辑</button><button class="icon-btn" data-action="lock" data-id="${esc(x.id)}">${x.locked?'解锁':'锁定'}</button>${state.trip.confirmed?`<button class="icon-btn" data-action="include" data-id="${esc(x.id)}">${x.included?'移出':'纳入'}</button>`:''}<button class="icon-btn" data-action="delete" data-id="${esc(x.id)}" aria-label="删除 ${esc(x.name)}">删除</button></div></div></details></article>`;
 }
 
@@ -818,7 +827,7 @@ function renderPlan(){
  const t=state.trip,w=weatherFor(state.activeDay),list=items(),included=list.filter(x=>x.included&&!x.postponed),done=included.filter(x=>x.done).length;
  const hours=(included.reduce((s,x)=>s+x.duration,0)/60).toFixed(1);
  const weather=w?(w.time?'当前 ':'预报 ')+weatherSummary(w):'天气待更新';
- return compactPlanSummary()+planOverview()+planTools()+
+ return compactPlanSummary()+goalSection()+quickConversation()+planOverview()+planTools()+prepSection()+
  '<section class="plan-day" id="dayDetail" aria-label="分日行程"><div class="day-heading"><div><h2>第 '+(state.activeDay+1)+' 天 <span>· '+esc(shortDate(dayDate(state.activeDay)))+'</span></h2><p>'+included.length+' 站 · 约 '+hours+' 小时'+(t.confirmed?' · 已完成 '+done:'')+' · '+esc(weather)+'</p></div>'+btn('add','＋ 添加','secondary small')+'</div><div class="day-caption"><span>'+(t.confirmed?'勾选完成':'勾选保留')+' · 点活动展开详情</span></div>'+
  (state.data.places?.list?.length?'':'<div class="hint warn">尚未获取真实地点，待选地点需在地图核实。</div>')+
  timeline()+'</section>'+dataSummary()+
@@ -1010,7 +1019,7 @@ function renderLive(){
  const time=clock(n.minute),day=state.activeDay,loc=esc(currentArea()),weather=w?(state.data.weather.local?'':city.name+' · ')+weatherSummary(w):'天气待更新';
  const top='<header class="walk-bar"><button data-action="drawer" aria-label="展开行程">'+glyph('menu',20)+' 行程</button><strong>随走</strong><button data-action="refresh-live" aria-label="重新定位并更新" '+(locating?'disabled':'')+'>'+glyph('refresh',19)+' 刷新</button></header>'+
  '<div class="walk-context"><button data-action="fix">'+glyph('pin',16)+loc+'</button><span id="liveClock">'+time+'</span><span>'+esc(weather)+'</span></div>';
- const chat='<div class="quick-live"><button data-action="chat-open">'+glyph('chat',20)+'跟随走说一句</button><button data-action="feeling">'+glyph('tune',19)+'调整状态</button></div>';
+ const chat=quickConversation()+'<div class="quick-live"><button data-action="goals-open">◎ 旅行目标</button><button data-action="feeling">'+glyph('tune',19)+'调整状态</button><button data-action="share-open">分享</button></div>';
  const start='<section class="next-card"><div class="picture">'+landscape()+'<span>第 '+(day+1)+' 天 · '+esc(city.name)+'</span></div><div class="next-body">';
  if(locating)return top+start+'<div role="status" class="checking"><i></i><h2>'+esc(arrivalStage)+'</h2><p>当地时间 '+time+'</p>'+btn('use-saved','先看已保存的安排','light block')+'</div></div></section>';
  if(!x){
@@ -1047,7 +1056,7 @@ function renderLive(){
 function showDrawer(){
  drawerDay=state.activeDay;
  const rows=items().map(x=>'<button class="drawer-row" data-action="edit" data-id="'+esc(x.id)+'"><span>'+esc(x.time)+'</span><strong>'+esc(x.name)+'</strong><small>'+(x.done?'完成':x.postponed?'暂缓':!x.included?'移出':x.locked?'锁定':x===nextItem()?'下一站':'编辑')+'</small></button>').join('');
- modal('我的行程','<div class="drawer-cities">'+btn('city-list','城市行程 · '+allCities().length,'')+btn('city-new','＋ 新增城市','')+'</div><div class="drawer-city">'+esc(state.trip.city.name)+' · 第 '+(drawerDay+1)+' 天</div>'+rows+'<div class="drawer-buttons">'+btn('to-plan','全部日期与编辑','primary block')+btn('add','添加一站','secondary block')+(state.backup?.day===drawerDay?btn('undo','撤销上次调整','light block'):'')+btn('evidence','位置、路况与开放时间','light block')+btn('connection','国内数据服务','light block')+btn('settings','管理行程','light block')+'</div>');
+ modal('我的行程','<div class="drawer-cities">'+btn('city-list','城市行程 · '+allCities().length,'')+btn('city-new','＋ 新增城市','')+'</div>'+goalSection()+btn('share-open','保存 / 分享旅行计划','light block')+'<div class="drawer-city">'+esc(state.trip.city.name)+' · 第 '+(drawerDay+1)+' 天</div>'+rows+'<div class="drawer-buttons">'+btn('to-plan','全部日期与编辑','primary block')+btn('add','添加一站','secondary block')+(state.backup?.day===drawerDay?btn('undo','撤销上次调整','light block'):'')+btn('evidence','位置、路况与开放时间','light block')+btn('connection','国内数据服务','light block')+btn('settings','管理行程','light block')+'</div>');
  $('#overlay').classList.add('side-open');$('#sheet').scrollTop=0;
 }
 function showEvidence(){
@@ -1073,10 +1082,10 @@ function chatSnapshot(){return clone({items:state.trip.items,profile:state.profi
 function chatFingerprint(){return JSON.stringify({items:state.trip.items,profile:state.profile,status:{...state.status,position:null}});}
 function chatWelcome(){return '你好！直接告诉我你想怎么改。我会修改行程，不动已完成或锁定的活动。比如「我饿了」「明天多安排美食」「把第一项改到下午3点」「不去鼓浪屿」。';}
 function chatLauncher(){return `<button type="button" class="chat-launch" data-action="chat-open"><span class="chat-orb">✦</span><span><strong>和随走聊聊</strong><small>说一句，就能调整旅行计划</small></span><span class="chat-arrow">→</span></button>`;}
-function chatBody(){const c=chatState(),messages=c.messages.length?c.messages:[{role:'assistant',text:chatWelcome()}];return `<div class="chat-info"><span class="chat-dot"></span> 第 ${state.activeDay+1} 天 · 本机行程助手 <span>支持自然语言常用指令</span></div><div class="chat-log" id="chatLog" role="log" aria-live="polite">${messages.map(m=>`<div class="chat-message ${m.role==='user'?'user':'assistant'}">${m.role==='user'?'':'<span class="chat-avatar">✦</span>'}<div class="chat-bubble">${esc(String(m.text||''))}</div></div>`).join('')}</div><div class="chat-quick">${['我饿了','我有点累，少走路','今天多安排美食','下雨了，改室内','撤销刚才的修改'].map(q=>`<button type="button" data-action="chat-quick" data-text="${esc(q)}">${esc(q)}</button>`).join('')}</div><form id="chatForm" class="chat-form"><label class="sr-only" for="chatText">告诉我你想怎么改</label><textarea id="chatText" name="text" rows="2" maxlength="400" placeholder="例如：把第一项换成博物馆…"></textarea><button type="submit" class="chat-send" aria-label="发送">发送 ↑</button></form><div class="chat-footer">对话与行程仅保存在本机；联网核实地点时只查询地点名和城市坐标。使用本地规则识别常用表达。营业情况请出发前核实。</div>`;}
+function chatBody(){const c=chatState(),messages=c.messages.length?c.messages:[{role:'assistant',text:chatWelcome()}];return `<div class="chat-info"><span class="chat-dot"></span> 第 ${state.activeDay+1} 天 · ${aiEnabled()?'在线 AI（失败自动降级）':'本机行程助手'} <button class="mini-link" data-action="ai-settings">AI 设置</button></div><div class="chat-log" id="chatLog" role="log" aria-live="polite">${messages.map(m=>`<div class="chat-message ${m.role==='user'?'user':'assistant'}">${m.role==='user'?'':'<span class="chat-avatar">✦</span>'}<div class="chat-bubble">${esc(String(m.text||''))}</div></div>`).join('')}</div><div class="chat-quick">${['优先完成目标','我饿了','我有点累，少走路','下雨了，改室内','撤销刚才的修改'].map(q=>`<button type="button" data-action="chat-quick" data-text="${esc(q)}">${esc(q)}</button>`).join('')}</div><form id="chatForm" class="chat-form"><label class="sr-only" for="chatText">告诉我你想怎么改</label><textarea id="chatText" name="text" rows="2" maxlength="400" placeholder="例如：把第一项换成博物馆…"></textarea><button type="submit" class="chat-send" aria-label="发送">发送 ↑</button></form><div class="chat-footer">本机规则可离线使用。在线 AI 需明确授权、后台及模型服务可用；网络失败自动降级。</div>`;}
 function openChat(){if(!state.trip)return;const c=chatState();if(!c.messages.length)c.messages.push({role:'assistant',text:chatWelcome()});save();modal('随走 · 行程对话',chatBody());$('#sheet').classList.add('chat-sheet');scrollChat();}
 function scrollChat(){const log=$('#chatLog');if(log)log.scrollTop=log.scrollHeight;}
-function refreshChat(){if(!$('#chatForm'))return;const log=$('#chatLog');if(log){log.innerHTML=chatState().messages.map(m=>`<div class="chat-message ${m.role==='user'?'user':'assistant'}">${m.role==='user'?'':'<span class="chat-avatar">✦</span>'}<div class="chat-bubble">${esc(String(m.text||''))}</div></div>`).join('')+(chatSending?'<div class="chat-message assistant"><span class="chat-avatar">✦</span><div class="chat-bubble">正在处理，必要时查询真实地点…</div></div>':'');scrollChat();}const info=$('.chat-info');if(info)info.innerHTML=`<span class="chat-dot"></span> 第 ${state.activeDay+1} 天 · 本机行程助手 <span>支持自然语言常用指令</span>`;const send=$('.chat-send');if(send){send.disabled=chatSending;send.textContent=chatSending?'处理中…':'发送 ↑';}document.querySelectorAll('.chat-quick button').forEach(b=>b.disabled=chatSending);}
+function refreshChat(){if(!$('#chatForm'))return;const log=$('#chatLog');if(log){log.innerHTML=chatState().messages.map(m=>`<div class="chat-message ${m.role==='user'?'user':'assistant'}">${m.role==='user'?'':'<span class="chat-avatar">✦</span>'}<div class="chat-bubble">${esc(String(m.text||''))}</div></div>`).join('')+(chatSending?'<div class="chat-message assistant"><span class="chat-avatar">✦</span><div class="chat-bubble">正在处理，必要时查询真实地点…</div></div>':'');scrollChat();}const info=$('.chat-info');if(info)info.innerHTML=`<span class="chat-dot"></span> 第 ${state.activeDay+1} 天 · ${aiEnabled()?'在线 AI（失败自动降级）':'本机行程助手'} <button class="mini-link" data-action="ai-settings">AI 设置</button>`;const send=$('.chat-send');if(send){send.disabled=chatSending;send.textContent=chatSending?'处理中…':'发送 ↑';}document.querySelectorAll('.chat-quick button').forEach(b=>b.disabled=chatSending);}
 function chatNumber(s){const dict={'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12};if(/^\d+$/.test(s))return +s;return dict[s]??NaN;}
 function chatDay(text,fallback=state.activeDay){
  const m=text.match(/第\s*([0-9]+|十一|十二|[一二两三四五六七八九十])\s*天/);
@@ -1115,9 +1124,9 @@ function chatReflow(day,pending,{indoor=false,energy='normal',hungry=false,delay
  const all=items(day),fixed=all.filter(x=>x.locked||x.done||!x.included),win=adaptiveWindow(day,state.trip.city,true),blocked=fixed.filter(x=>x.included&&!x.postponed).map(x=>[minutes(x.time),minutes(x.time)+x.duration]).sort((a,b)=>a[0]-b[0]);
  const used=new Set(state.trip.items.filter(x=>x.day!==day||fixed.includes(x)||pending.includes(x)).map(x=>x.placeId).filter(Boolean));
  let cursor=win.start+(win.today&&state.status.arrived?0:delay),origin=getOrigin(),n=0,changed=0,skipped=0;const limit=energy==='exhausted'?1:energy==='tired'?3:99;
- if(indoor)pending.sort((a,b)=>Number(b.indoor)-Number(a.indoor));
+ pending.sort((a,b)=>goalPriority(b)-goalPriority(a));if(indoor)pending.sort((a,b)=>Number(b.indoor)-Number(a.indoor));
  if(hungry){const meal=pending.findIndex(x=>x.type==='food'&&(!indoor||x.indoor));if(meal>0)pending.unshift(pending.splice(meal,1)[0]);}
- for(const original of pending){let x=original;if(indoor&&!x.indoor){const alt=realCandidate(x.type==='food'?'food':'culture',origin,used,weatherFor(day),true,true);if(alt){Object.assign(x,{...makeItem(alt,day,cursor,x.order,'对话调整：优先室内'),id:x.id,originalName:x.originalName||original.name});used.add(alt.id);changed++;}else{ x.postponed=true;x.note='对话调整：未找到真实室内替代地点，暂缓';skipped++;continue;}}
+ for(const original of pending){let x=original;if(indoor&&!x.indoor&&protectedGoal(x)){x.postponed=true;x.note='旅行目标保留，待天气合适再安排';skipped++;continue;}if(indoor&&!x.indoor){const alt=realCandidate(x.type==='food'?'food':'culture',origin,used,weatherFor(day),true,true);if(alt){Object.assign(x,{...makeItem(alt,day,cursor,x.order,'对话调整：优先室内'),id:x.id,originalName:x.originalName||original.name});used.add(alt.id);changed++;}else{ x.postponed=true;x.note='对话调整：未找到真实室内替代地点，暂缓';skipped++;continue;}}
   const dur=energy==='exhausted'?Math.min(x.duration,40):energy==='tired'?Math.min(x.duration,60):x.duration;let begin=cursor+(n?travelTime(origin,x,state.profile.transport,state.status.traffic):coord(state.status.position)&&coord(x)?travelTime(origin,x,state.profile.transport,state.status.traffic):0);
   for(const [s,e] of blocked){if(begin<e&&begin+dur>s)begin=e+10;}
   if(n>=limit||begin+dur>win.end){x.postponed=true;x.note='对话调整：时间或精力不足，暂缓';skipped++;continue;}
@@ -1136,16 +1145,16 @@ async function chatIntent(text){
  const move=t.match(/(?:把|将)?\s*(.+?)\s*(?:改到|移到|挪到|推迟到|调整到|改在)\s*(.+)$/);
  const replace=t.match(/(?:把|将)?\s*(.+?)\s*(?:换成|改成|替换成|改为)\s*(.+)$/);
  let target=null;
- if(remove){target=chatTarget(remove[1],d);if(!target)return '没能唯一匹配要删除的活动。请说完整名称，或「删除第一项」。';if(target.locked||target.done)return '「'+target.name+'」已锁定或完成，我没有删除。请先手动解锁或取消完成。';state.trip.items=state.trip.items.filter(x=>x.id!==target.id);sortDay(d);state.activeDay=d;return '已删除「'+target.name+'」。\n'+chatSummary(d);}
+ if(remove){target=chatTarget(remove[1],d);if(!target)return '没能唯一匹配要删除的活动。请说完整名称，或「删除第一项」。';if(protectedGoal(target)&&!target.locked&&!target.done){target.postponed=true;target.note='对话暂缓，目标保留';return '已暂缓「'+target.name+'」，旅行目标不变。如不再想实现，请说「取消目标：完整目标名称」。';}if(target.locked||target.done)return '「'+target.name+'」已锁定或完成，我没有删除。请先手动解锁或取消完成。';state.trip.items=state.trip.items.filter(x=>x.id!==target.id);sortDay(d);state.activeDay=d;return '已删除「'+target.name+'」。\n'+chatSummary(d);}
  if(move){const sourceDay=chatDay(move[1],state.activeDay),destDay=chatDay(move[2],sourceDay),tm=chatTime(move[2]);if(destDay<0||destDay>=state.trip.days||Number.isNaN(tm))return '目标日期或时间不正确，请重新说一次。';target=chatTarget(move[1],sourceDay);if(!target)return '没找到要移动的活动，请说完整名称或「把第一项改到下午3点」。';if(target.locked||target.done)return '该活动已锁定或完成，未改动。';let n=tm;if(n===null){n=chatFreeTime(destDay,target.duration,minutes(target.time));if(n===null)return '目标日期没有足够空余时间，请指定其他日期或时间。';}if(n+target.duration>1440)return '该活动会跨过午夜，请改成更早的时间。';const old=target.day;Object.assign(target,{day:destDay,time:clock(n),postponed:false,note:'对话调整：按你指定的时间安排'});sortDay(old);sortDay(destDay);state.activeDay=destDay;return '已将「'+target.name+'」移到第 '+(destDay+1)+' 天 '+target.time+'。'+(chatOverlap(target)?' 注意：与其他活动时间重叠，请核实或继续调整。':'')+'\n'+chatSummary(destDay);}
- if(replace&&!/^(?:行程|今天|明天|全[部程]|都|下雨|想|我)/.test(replace[1])){target=chatTarget(replace[1],d);if(!target)return '没找到要替换的活动，请说「把第一项换成博物馆」或用地点全名。';if(target.locked||target.done)return '该活动已锁定或完成，未改动。';const result=await chatPlace(replace[2],d,target.id);if(!result.place)return result.unknown?'未能核实「'+result.unknown+'」，原活动保持不变，请刷新地点或手动编辑。':result.error;const p=result.place;if(state.trip.items.some(x=>x.id!==target.id&&x.day===d&&x.placeId===p.id&&x.included&&!x.postponed))return '「'+p.name+'」当天已经在行程中，请选择其他地点。';const orig=target.name,id=target.id;Object.assign(target,{...makeItem(p,d,minutes(target.time),target.order,'对话调整：替换地点'),id,originalName:orig});state.activeDay=d;return '已将「'+orig+'」换成「'+target.name+'」。'+(chatOverlap(target)?' 注意：新活动时长可能与其他安排重叠。':'')+'\n'+chatSummary(d);}
+ if(replace&&!/^(?:行程|今天|明天|全[部程]|都|下雨|想|我)/.test(replace[1])){target=chatTarget(replace[1],d);if(!target)return '没找到要替换的活动，请说「把第一项换成博物馆」或用地点全名。';if(target.locked||target.done)return '该活动已锁定或完成，未改动。';if(protectedGoal(target))return '这是旅行目标。我可以移动或暂缓它，但不会擅自换掉目标。若明确不再想实现，请先取消对应目标。';const result=await chatPlace(replace[2],d,target.id);if(!result.place)return result.unknown?'未能核实「'+result.unknown+'」，原活动保持不变，请刷新地点或手动编辑。':result.error;const p=result.place;if(state.trip.items.some(x=>x.id!==target.id&&x.day===d&&x.placeId===p.id&&x.included&&!x.postponed))return '「'+p.name+'」当天已经在行程中，请选择其他地点。';const orig=target.name,id=target.id;Object.assign(target,{...makeItem(p,d,minutes(target.time),target.order,'对话调整：替换地点'),id,originalName:orig});state.activeDay=d;return '已将「'+orig+'」换成「'+target.name+'」。'+(chatOverlap(target)?' 注意：新活动时长可能与其他安排重叠。':'')+'\n'+chatSummary(d);}
  const add=t.match(/(?:添加|增加|加上|加入|想去|去一趟|安排一个|安排一家)\s*(.+)$/);
  if(add&&!/多安排|多加|多一点|多一些|少一点/.test(t)){let name=add[1].replace(/(?:今天|明天|后天|第\s*[0-9一二三四五六七八九十]+\s*天)/g,'').trim();const tm=chatTime(name);if(Number.isNaN(tm))return '时间不正确，请重新输入。';name=name.replace(/(?:凌晨|早上|上午|中午|下午|傍晚|晚上)?\s*(?:\d{1,2}[:：]\d{2}|(?:\d{1,2}|[一二两三四五六七八九十]+)(?:点|时)(?:半|\d{1,2}分?)?)/g,'').trim();const result=await chatPlace(name,d);if(!result.place){if(result.unknown)c.pending={name:result.unknown,day:d,time:tm};return result.error;}
   const p=result.place;if(state.trip.items.some(x=>x.day===d&&x.placeId===p.id&&x.included&&!x.postponed))return '「'+p.name+'」当天已经安排了。';const n=tm??chatFreeTime(d,TYPES[p.type][2]);if(n===null)return '当天没有足够的空余时间；请指定时间、换一天或删减活动。';if(n+TYPES[p.type][2]>1440)return '时间太晚，请换个时间。';const x=makeItem(p,d,n,items(d).length,'对话调整：新增地点');state.trip.items.push(x);sortDay(d);state.activeDay=d;return '已加入「'+p.name+'」'+x.time+'。'+(chatOverlap(x)?' 注意：与其他活动时间重叠，请继续调整。':'')+'\n'+chatSummary(d);}
  const more=/多(?:一点|一些|安排|去|吃|看|逛|加)|以.+为主|偏向|优先|想多/.test(t),type=chatType(t);
  if(more&&type&&!/我饿|下雨|累/.test(t)){
   const pending=items(d).filter(x=>x.included&&!x.done&&!x.locked&&!x.postponed),used=new Set(state.trip.items.map(x=>x.placeId).filter(Boolean)),p=realCandidate(type,getOrigin(),used,weatherFor(d),severe(weatherFor(d)),false);if(!p)return '没有找到更多可用的真实'+TYPES[type][1]+'地点，我先保留原计划。可刷新地点后再试。';
-  const swap=pending.slice().reverse().find(x=>x.type!==type&&x.type!=='food');if(swap){const orig=swap.name;Object.assign(swap,{...makeItem(p,d,minutes(swap.time),swap.order,'对话调整：提高'+TYPES[type][1]+'偏好'),id:swap.id,originalName:orig});state.profile.prefs=[type,...state.profile.prefs.filter(x=>x!==type)];state.activeDay=d;chatReflow(d,items(d).filter(x=>x.included&&!x.done&&!x.locked&&!x.postponed));return '已将「'+orig+'」调整为「'+p.name+'」，优先'+TYPES[type][1]+'。\n'+chatSummary(d);}
+  const swap=pending.slice().reverse().find(x=>x.type!==type&&x.type!=='food'&&!goalPriority(x));if(swap){const orig=swap.name;Object.assign(swap,{...makeItem(p,d,minutes(swap.time),swap.order,'对话调整：提高'+TYPES[type][1]+'偏好'),id:swap.id,originalName:orig});state.profile.prefs=[type,...state.profile.prefs.filter(x=>x!==type)];state.activeDay=d;chatReflow(d,items(d).filter(x=>x.included&&!x.done&&!x.locked&&!x.postponed));return '已将「'+orig+'」调整为「'+p.name+'」，优先'+TYPES[type][1]+'。\n'+chatSummary(d);}
   const n=chatFreeTime(d,TYPES[type][2]);if(n===null)return '当天已没有可替换或可新增的空余活动；锁定和完成项目保持不变。';state.trip.items.push(makeItem(p,d,n,items(d).length,'对话调整：增加'+TYPES[type][1]));state.profile.prefs=[type,...state.profile.prefs.filter(x=>x!==type)];sortDay(d);state.activeDay=d;return '已增加「'+p.name+'」。\n'+chatSummary(d);
  }
  let hungry=/饿了|很饿|先吃饭|先吃东西|想吃饭|肚子饿/.test(t),notHungry=/不饿|吃饱了/.test(t),energy=/很累|太累|走不动|精疲力尽/.test(t)?'exhausted':/有点累|累了|少走路|想休息|慢一点|轻松一点|不要太累/.test(t)?'tired':/不累|精神很好|精力充沛/.test(t)?'good':null,indoor=/下雨|雨天|室内|天气不好|天气太热|天气太冷/.test(t),traffic=/严重堵|严重延误/.test(t)?'delay':/堵车|路况差|有点堵/.test(t)?'busy':/路况正常|不堵车/.test(t)?'smooth':null,transport=/打车|自驾/.test(t)?'car':/坐地铁|公交|公共交通/.test(t)?'public':/步行|走路去/.test(t)?'walk':null;
@@ -1165,7 +1174,7 @@ function editModal(id){const x=state.trip.items.find(i=>i.id===id),isNew=!x;cons
 function sortDay(day){const arr=items(day).sort((a,b)=>minutes(a.time)-minutes(b.time));arr.forEach((x,i)=>x.order=i);}
 function editSubmit(form){if(!state.trip)return;const f=new FormData(form),id=form.dataset.id,x=state.trip.items.find(z=>z.id===id),oldDay=x?.day??state.activeDay,name=String(f.get('name')||'').trim(),day=clamp(f.get('day'),0,state.trip.days-1),type=f.get('type'),time=f.get('time'),dur=clamp(f.get('duration'),10,720);if(!name||!/^\d\d:\d\d$/.test(time)){announce('请输入名称和时间');return;}const lat=f.get('lat'),lon=f.get('lon');let newCoord=lat!==''&&lon!==''&&coord({lat,lon});if((lat==='')!==(lon==='')){announce('请填写完整的经纬度，或全部留空');return;}if(x&&x.name!==name&&+lat===x.lat&&+lon===x.lon)newCoord=false;const y={...(x||{id:uid(),done:false}),manual:true,name,type:TYPES[type]?type:'custom',day,time,duration:dur,note:String(f.get('note')||'').trim(),indoor:f.has('indoor'),locked:f.has('locked'),included:f.has('included'),postponed:false,lat:newCoord?+lat:null,lon:newCoord?+lon:null,source:x&&x.name===name?x.source:'手动添加',search:name,placeId:x&&x.name===name?x.placeId:null,opening:x&&x.name===name?x.opening:'',mapSource:x&&x.name===name?x.mapSource:'',order:0};delete y.skipped;if(!y.included)y.done=false;if(x&&(x.name!==name||y.lat!==x.lat||y.lon!==x.lon)){delete y.system;delete y.openingAt;y.placeId=null;y.opening='';y.mapSource='';y.source='手动添加';}if(x)Object.assign(x,y);else state.trip.items.push(y);sortDay(day);if(oldDay!==day)sortDay(oldDay);state.activeDay=day;state.backup=null;save();closeModal();render();announce('活动已保存');}
 function confirmModal(title,msg,action){modal(title,`<p class="muted" style="font-size:14px">${esc(msg)}</p><div class="grid2">${btn('close-modal','取消','light')}${btn(action,'确认','primary')}</div>`);}
-function settingsModal(){modal('行程管理',`<p class="muted">行程保存在此浏览器。可以备份行程，或清除本机记录。</p>${btn('connection','国内数据服务','light block')}<div class="field">${btn('export','导出全部城市行程 JSON','secondary block')}</div><div class="field"><label for="importFile">导入备份（会替换全部城市）</label><input id="importFile" type="file" accept="application/json,.json"></div><div class="field">${btn('to-setup','修改旅行偏好','light block')}</div>${state.trip?btn('city-list','城市行程','light block')+btn('reset-confirm','重新开始','danger block'):''}`);}
+function settingsModal(){modal('行程管理',`<p class="muted">行程保存在此浏览器。可以备份行程，或清除本机记录。</p>${btn('connection','国内数据服务','light block')} ${btn('ai-settings','AI 对话设置','light block')}<div class="field">${btn('export','导出全部城市行程 JSON','secondary block')}</div><div class="field"><label for="importFile">导入备份（会替换全部城市）</label><input id="importFile" type="file" accept="application/json,.json"></div><div class="field">${btn('to-setup','修改旅行偏好','light block')}</div>${state.trip?btn('city-list','城市行程','light block')+btn('reset-confirm','重新开始','danger block'):''}`);}
 /* ==================== 7. 事件处理、运行流程 ==================== */
 async function generate(force=false){if(busy)return;const p=state.profile;if(!p.destination.trim()){announce('请先填写目的地城市');$('#destination')?.focus();return;}if(!/^\d{4}-\d{2}-\d{2}$/.test(p.date)||!Number.isFinite(Date.parse(p.date))){announce('请选择有效日期');return;}if(state.trip&&!force){confirmModal('重新生成行程？','仅替换当前查看的城市计划和完成记录，其他城市不变。想保留现有行程请使用「新增城市」。','generate-confirm');return;}const token=++opToken;setBusy(true,'正在确认目的地…');try{const city=await resolveCity(p.destination,p.online);if(token!==opToken)return;state.trip={id:uid(),city,startDate:p.date,days:clamp(p.days,1,10),items:[],confirmed:false,createdAt:Date.now()};state.status={...fresh().status};state.chat=freshChat();state.data={weather:null,places:null,route:null};state.activeDay=0;state.backup=null;setBusy(true,'正在获取天气和地点…');await refreshData({places:true});if(token!==opToken)return;generateItinerary();state.view='plan';save();announce('初步计划已生成');}catch(e){if(state.trip){generateItinerary();state.view='plan';save();announce('联网失败，已生成离线方案');}else announce('暂时无法生成，请重试');}finally{if(token===opToken){setBusy(false);window.scrollTo({top:0,behavior:'smooth'});}}}
 
@@ -1183,7 +1192,7 @@ case'city-list':cityList();break;
 case'city-open':openCity(id);break;
 case'city-remove':removeCityPrompt(id);break;
 case'city-remove-ok':removeTravelCity(id);break;
-case'nav':navigate(b.dataset.view);break;case'to-setup':navigate('setup');break;case'to-plan':navigate('plan');break;case'to-live':navigate('live');break;case'chip':{const g=b.dataset.group,v=b.dataset.value;if(g==='prefs'){const p=state.profile.prefs;if(p.includes(v)){if(p.length===1){announce('至少保留一项偏好');return;}state.profile.prefs=p.filter(k=>k!==v);}else p.push(v);}else if(['energy','traffic'].includes(g)){state.status[g]=v;state.status.savedAt=Date.now();}else if(g==='hungry'){state.status.hungry=v==='yes';state.status.savedAt=Date.now();}else state.profile[g]=v;if(['energy','traffic','hungry'].includes(g)&&state.status.arrived&&state.trip?.confirmed&&state.view==='live'&&dayDate(state.activeDay)===dateParts(state.trip.city?.tz).date){replan('旅行者状态即时更新');}save();render();break;}case'generate':await generate();break;case'generate-confirm':closeModal(false);await generate(true);break;case'day':state.activeDay=+b.dataset.day;save();render();{const detail=$('#dayDetail');if(b.closest('.overview-list')&&detail&&detail.getBoundingClientRect().top>window.innerHeight-220)detail.scrollIntoView({block:'start',behavior:'auto'});}break;case'confirm':if(!state.trip.items.some(y=>y.included)){announce('至少选择一项活动');return;}state.trip.confirmed=true;state.view='live';save();render();window.scrollTo({top:0,behavior:'smooth'});announce('已确认，等待你抵达目的地');break;case'add':editModal('');break;case'edit':if(x)editModal(id);break;case'lock':if(x){x.locked=!x.locked;state.backup=null;save();render();announce(x.locked?'已锁定活动':'已解锁活动');}break;case'include':if(x){x.included=!x.included;if(!x.included)x.done=false;state.backup=null;save();render();}break;case'delete':if(x)modal('删除活动',`<p class="muted">确定删除「${esc(x.name)}」？</p><div class="grid2">${btn('close-modal','取消','light')}${btn('delete-confirm','删除','danger',`data-id="${esc(id)}"`)}</div>`);break;case'delete-confirm':if(x){state.trip.items=state.trip.items.filter(y=>y.id!==id);state.backup=null;save();closeModal();render();announce('活动已删除');}break;case'close-modal':closeModal();break;case'update-plan':await updatePlan();break;case'arrive':await arrivalCheck(true);break;case'adapt':closeModal(false);forgetGuide();replan('旅行者状态更新',true);save();render();break;
+case'nav':navigate(b.dataset.view);break;case'to-setup':navigate('setup');break;case'to-plan':navigate('plan');break;case'to-live':navigate('live');break;case'chip':{const g=b.dataset.group,v=b.dataset.value;if(g==='prefs'){const p=state.profile.prefs;if(p.includes(v)){if(p.length===1){announce('至少保留一项偏好');return;}state.profile.prefs=p.filter(k=>k!==v);}else p.push(v);}else if(['energy','traffic'].includes(g)){state.status[g]=v;state.status.savedAt=Date.now();}else if(g==='hungry'){state.status.hungry=v==='yes';state.status.savedAt=Date.now();}else state.profile[g]=v;if(['energy','traffic','hungry'].includes(g)&&state.status.arrived&&state.trip?.confirmed&&state.view==='live'&&dayDate(state.activeDay)===dateParts(state.trip.city?.tz).date){replan('旅行者状态即时更新');}save();render();break;}case'generate':await generate();break;case'generate-confirm':closeModal(false);await generate(true);break;case'day':state.activeDay=+b.dataset.day;save();render();{const detail=$('#dayDetail');if(b.closest('.overview-list')&&detail&&detail.getBoundingClientRect().top>window.innerHeight-220)detail.scrollIntoView({block:'start',behavior:'auto'});}break;case'confirm':if(!state.trip.items.some(y=>y.included)){announce('至少选择一项活动');return;}state.trip.confirmed=true;state.view='live';save();render();window.scrollTo({top:0,behavior:'smooth'});announce('已确认，等待你抵达目的地');break;case'add':editModal('');break;case'edit':if(x)editModal(id);break;case'lock':if(x){x.locked=!x.locked;state.backup=null;save();render();announce(x.locked?'已锁定活动':'已解锁活动');}break;case'include':if(x){x.included=!x.included;if(!x.included)x.done=false;state.backup=null;save();render();}break;case'delete':if(x)modal('删除活动',`<p class="muted">确定删除「${esc(x.name)}」？${protectedGoal(x)?' 该旅行目标仍会保留为待安排。':''}</p><div class="grid2">${btn('close-modal','取消','light')}${btn('delete-confirm','删除','danger',`data-id="${esc(id)}"`)}</div>`);break;case'delete-confirm':if(x){state.trip.items=state.trip.items.filter(y=>y.id!==id);state.backup=null;save();closeModal();render();announce('活动已删除');}break;case'close-modal':closeModal();break;case'update-plan':await updatePlan();break;case'arrive':await arrivalCheck(true);break;case'adapt':closeModal(false);forgetGuide();replan('旅行者状态更新',true);save();render();break;
 case'refresh-live':case'locate':case'fix':closeModal(false);await arrivalCheck(false,true);break;
 case'clear-location':closeModal(false);cancelBackground();forgetGuide();state.status.refreshLocation=false;converted.clear();state.status.position=null;state.data.route=null;state.data.weather=null;locationHint='已停止定位';save();render();backgroundRefresh('open');break;
 case'complete':goNext(x);break;case'drawer':showDrawer();break;case'feeling':feeling();break;
@@ -1348,6 +1357,214 @@ window.addEventListener('online',()=>backgroundRefresh('online'));
 window.addEventListener('offline',()=>{cancelBackground();forgetGuide();if(travelling())render();else showSync();});
 document.addEventListener('focusout',()=>{if(deferredRender)setTimeout(resumeDisplay,120);});
 setInterval(autoRefresh,60000);
+/* ==================== 9. 旅行目标、行前准备、分享与对话 ==================== */
+const GOAL_LIMIT=20;
+const goalText=s=>String(s||'').trim().slice(0,80);
+function goals(row=state){
+ const a=row.profile?.goals;
+ return Array.isArray(a)?a.filter(g=>g&&typeof g.id==='string'&&typeof g.text==='string'&&g.text.trim()).slice(0,GOAL_LIMIT):[];
+}
+function goalKey(s){return placeKey(String(s||'').replace(/^(?:一定要|最想|必须|想要|想去|想看|去一趟|去|参观|打卡|游览|看看|吃到|品尝)/,'').replace(/[。！!]+$/,''));}
+function goalPlace(g,x){
+ const k=goalKey(g.text),n=placeKey(x.name);
+ if(/^(?:美食|小吃|吃饭|购物|休息|拍照|景点|自然|文化|公园|博物馆|逛街)$/.test(k))return false;
+ return k.length>=2&&n.length>=2&&x.source!=='待选地点'&&(k===n||n.includes(k)||(n.length>=3&&k.includes(n)));
+}
+function goalKind(g){return /美食|特色菜|小吃|吃饭|当地菜|烤鸭|火锅|烧烤|海鲜|品尝|吃/.test(g.text)?'food':chatType(g.text);}
+function goalPriority(x,row=state){
+ return goals(row).reduce((n,g)=>n+(g.done?0:goalPlace(g,x)?10:(goalKind(g)===x.type?1:0)),0);
+}
+function protectedGoal(x){return goals().some(g=>!g.done&&goalPlace(g,x));}
+function goalStatus(g,row=state){
+ if(g.done)return '已完成';
+ const matches=(row.trip?.items||[]).filter(x=>goalPlace(g,x));
+ if(matches.some(x=>x.included&&x.done))return '已完成';
+ if(matches.some(x=>x.included&&!x.postponed))return '已安排';
+ if(matches.length)return '待重新安排';
+ const kind=goalKind(g);
+ if(kind&&/^(.{0,8})(美食|小吃|购物|休息|看展|自然|文化|景点|逛街)(.{0,5})$/.test(g.text)&&row.trip?.items.some(x=>x.type===kind&&x.included&&!x.postponed))return '有相关安排';
+ return '待安排';
+}
+function addGoal(text){
+ const t=goalText(text),a=goals();
+ if(!t||a.length>=GOAL_LIMIT||a.some(g=>goalKey(g.text)===goalKey(t)))return false;
+ state.profile.goals=[...a,{id:uid(),text:t,done:false}];return true;
+}
+function planGoals(){
+ if(!state.trip)return 0;
+ let changed=0;
+ const t=state.trip,pool=state.data.places?.list||[];
+ for(const g of goals()){
+  if(g.done||goalStatus(g)==='已完成'||goalStatus(g)==='已安排')continue;
+  const old=t.items.find(x=>goalPlace(g,x)&&!x.done);
+  const candidates=pool.filter(x=>goalPlace(g,x));
+  const p=old||candidates.find(x=>goalKey(g.text)===placeKey(x.name))||(candidates.length===1?candidates[0]:null);
+  if(!p||old?.locked)continue;
+  for(let d=state.status.arrived?currentDay():0;d<t.days;d++){
+   const win=adaptiveWindow(d,t.city,state.status.arrived),dur=old?.duration||TYPES[p.type]?.[2]||60;
+   if(win.night||severe(weatherFor(d))&&!p.indoor||hoursCheck(p.opening,win.start,0)==='closed')continue;
+   const n=chatFreeTime(d,dur);
+   if(n!==null&&!['closed','outside','closing'].includes(hoursCheck(p.opening,n,0))){
+    const item=old||makeItem(p,d,n,items(d).length,'优先旅行目标');
+    const prev=item.day;Object.assign(item,{day:d,time:clock(n),included:true,postponed:false,skipped:false,note:'优先旅行目标；请核实开放及预约'});
+    if(!old)t.items.push(item);sortDay(prev);sortDay(d);changed++;break;
+   }
+   // 有目标时优先取代非目标活动，保留原活动为暂缓；不碰餐饮、锁定和完成记录。
+   const slot=items(d).filter(x=>!x.done&&!x.locked&&x.included&&!x.postponed&&x.type!=='food'&&!goalPriority(x)&&x.duration>=dur&&minutes(x.time)>=win.start&&minutes(x.time)+dur<=win.end&&!['closed','outside','closing'].includes(hoursCheck(p.opening,minutes(x.time),0))).reverse()[0];
+   if(slot){slot.postponed=true;slot.note='为旅行目标留出时间';const item=old||makeItem(p,d,minutes(slot.time),slot.order,'优先旅行目标');const prev=item.day;Object.assign(item,{day:d,time:slot.time,included:true,postponed:false,skipped:false,note:'优先旅行目标；请核实开放及预约'});if(!old)t.items.push(item);sortDay(prev);sortDay(d);changed++;break;}
+  }
+ }
+ return changed;
+}
+function goalSection(){
+ const a=goals(),done=a.filter(g=>goalStatus(g)==='已完成').length;
+ const preview=a.slice(0,2).map(g=>'<span class="goal-pill">'+esc(g.text)+' · '+esc(goalStatus(g))+'</span>').join('');
+ return '<section class="goal-box"><div class="goal-head"><strong>◎ 此行目标 <small>'+done+'/'+a.length+' 完成</small></strong><button class="mini-link" data-action="goals-open">'+(a.length?'管理':'＋ 添加目标')+'</button></div>'+(a.length?'<div class="goal-preview">'+preview+(a.length>2?'<span class="tiny">+'+(a.length-2)+'</span>':'')+'</div>':'<p class="tiny">最想去的地方、最想吃的美食，先告诉随走。</p>')+'</section>';
+}
+function goalModal(){
+ const a=goals();
+ modal('此次旅行的目标','<p class="tiny">目标优先于一般行程。天气、体力或停业时可暂缓，但不会自动删除。每座城市单独维护。</p>'+a.map(g=>'<div class="goal-row"><button data-action="goal-done" data-id="'+esc(g.id)+'" class="goal-check" aria-label="标记目标完成或待完成">'+(g.done?'✓':'○')+'</button><div><strong>'+esc(g.text)+'</strong><small>'+esc(goalStatus(g))+'</small></div><button class="goal-x" data-action="goal-remove" data-id="'+esc(g.id)+'" aria-label="取消目标">×</button></div>').join('')+'<form id="goalForm" class="inline-chat"><input aria-label="新增目标" name="goal" maxlength="80" placeholder="例如：故宫博物院 / 吃北京烤鸭" required><button class="btn primary small" type="submit">添加</button></form>'+(state.trip?btn('goal-plan','优先安排全部目标','primary block'):'')+btn('close-modal','完成','light block'));
+}
+function prepSection(){
+ if(!state.trip)return '';
+ const t=state.trip,p=state.profile,checks=t.prepChecks||{},wx=Array.from({length:t.days},(_,d)=>weatherFor(d)).filter(Boolean);
+ const rain=wx.some(w=>Number(w.code)>=51||/雨|雪/.test(weatherSummary(w)));
+ const rows=[['id','身份证件、必要药物、手机及充电宝'],['transport','往返车票及交通衔接'],['hotel','住宿 / 行李寄存与入住时间'],['weather',rain?'预报有雨雪：雨具、防滑鞋、保暖衣物':'根据预报准备衣物，天气未覆盖日期出发前再查'],['tickets','预约、门票、闭馆日及临时公告'],['budget','核对交通、住宿、餐饮和门票预算']];
+ const planned=t.items.filter(x=>x.included&&!x.postponed&&!x.done&&['sight','culture','nature'].includes(x.type)).slice(0,25);
+ const count=rows.filter(([id])=>checks[id]).length;
+ return '<details class="goal-box prep" id="prepDetails"><summary><strong>行前准备</strong> <span class="tiny">'+count+'/'+rows.length+' 已检查</span></summary><div class="prep-fields">'+field('抵达时间（选填，仅首日）','arrivalTime',p.arrivalTime||'','time')+field('离开时间（选填，末日，预留交通）','departureTime',p.departureTime||'','time')+field('住宿 / 行李寄存（选填）','stay',p.stay||'','text','maxlength="100"')+field('人均预算（选填，元）','budgetCny',p.budgetCny||'','number','min="0" max="1000000"')+btn('prep-apply','按抵离时间调整行程','light block')+'</div>'+rows.map(([id,label])=>'<label class="prep-check"><input type="checkbox" data-prep-check="'+id+'" '+(checks[id]?'checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'<h3>景点预约与开放核实</h3><p class="tiny">地图营业时间不代表预约成功或实时公告；不确定时务必查看官方通知。</p>'+planned.map(x=>'<div class="prep-place"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.opening||'开放时间未核实')+' · 第 '+(x.day+1)+' 天</small></div><a href="'+esc(mapLink(x,'search'))+'" target="_blank" rel="noopener noreferrer">核实 ↗</a></div>').join('')+'<div class="share-actions"><a href="https://lxbinnn.github.io/packing/" target="_blank" rel="noopener noreferrer">详细打包清单 ↗</a><a href="https://lxbinnn.github.io/spots/" target="_blank" rel="noopener noreferrer">景点与预约参考 ↗</a></div></details>';
+}
+function setupPrep(){
+ const p=state.profile;
+ return '<details class="goal-box prep"><summary><strong>抵离、住宿与预算（选填）</strong></summary><div class="prep-fields">'+field('首日抵达时间','arrivalTime',p.arrivalTime||'','time')+field('末日离开时间','departureTime',p.departureTime||'','time')+field('住宿 / 行李寄存','stay',p.stay||'','text','maxlength="100"')+field('人均预算（元）','budgetCny',p.budgetCny||'','number','min="0" max="1000000"')+'</div><p class="tiny">抵达预留 45 分钟，离开预留 90 分钟；具体车站路程和安检时间需要核实。</p></details>';
+}
+function quickConversation(){
+ const enabled=aiEnabled();
+ return '<form id="quickChatForm" class="inline-chat quick-conversation"><button type="button" data-action="chat-open" class="chat-history" aria-label="打开对话记录">✦</button><input name="text" maxlength="400" placeholder="'+(enabled?'说一句，AI 帮你调整…':'说一句，随走帮你调整…')+'" aria-label="直接对话" required><button type="submit" class="btn primary small">发送</button></form>';
+}
+function safeShareText(){
+ const rows=allCities();
+ return ['随走 · 旅行计划',...rows.flatMap(row=>{
+  const t=row.trip,gs=goals(row);
+  return ['','【'+t.city.name+'】 '+cityRange(t),...(gs.length?['旅行目标：',...gs.map(g=>'• '+g.text+'（'+goalStatus(g,row)+'）')]:[]),...Array.from({length:t.days},(_,d)=>{
+   const list=t.items.filter(x=>x.day===d&&x.included).sort((a,b)=>minutes(a.time)-minutes(b.time));
+   return ['第 '+(d+1)+' 天 '+shortDate(plusDate(t.startDate,d)),...list.map(x=>(x.postponed?'待安排':x.time)+' '+x.name+(x.done?' ✓':'')+' · '+x.duration+'分钟')].join('\n');
+  })];
+ }),'开放与预约信息以官方最新公告为准。'].join('\n');
+}
+function shareModal(){
+ modal('保存 / 分享旅行计划','<p class="tiny">完整计划会自动保存在本机。分享内容仅含城市、日期、目标、活动及时间，不含定位、聊天、备注、服务访问码。</p><div class="grid2">'+btn('share-copy','复制行程','primary')+btn('share-native','系统分享','secondary')+btn('share-text','下载文本','light')+btn('share-save','保存私密备份','light')+'</div><details class="details"><summary>预览分享内容</summary><pre class="share-preview">'+esc(safeShareText())+'</pre></details><p class="tiny">私密备份含个人行程记录，只用于本人恢复，不建议分享。</p>');
+}
+async function copyShare(){const t=safeShareText();try{await navigator.clipboard.writeText(t);announce('行程已复制');}catch{modal('复制旅行计划','<textarea id="shareFallback" rows="12" readonly>'+esc(t)+'</textarea><p class="tiny">长按全选，然后复制。</p>');$('#shareFallback')?.select();}}
+function downloadShare(){const u=URL.createObjectURL(new Blob([safeShareText()],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='随走旅行计划-'+dateParts().date+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);announce('已生成可分享的行程文本');}
+function aiEnabled(){return !!(state.profile.aiConsent&&state.profile.online&&cloudProxy.url&&cloudProxy.code&&navigator.onLine!==false);}
+function aiSettings(){
+ modal('AI 行程对话','<p class="muted">AI 需要已连接的服务及服务端模型 Key。启用后，你发送的消息、最近几条对话、城市、目标、行程及天气概况将提交至模型服务（不主动发送定位坐标、访问码或完整聊天历史）。请不要输入身份证、联系方式或预订号码。</p><label class="prep-check"><input id="aiConsent" type="checkbox" '+(state.profile.aiConsent?'checked':'')+'> <span>我同意发送必要的行程数据，启用在线 AI</span></label>'+btn('connection','设置服务连接','light block')+btn('close-modal','完成','primary block'));
+}
+function modelContext(text){
+ const t=state.trip,st=state.status;
+ return {message:text,history:chatState().messages.slice(-5,-1).map(m=>({role:m.role,text:String(m.text||'').slice(0,400)})),city:t.city.name,start:t.startDate,days:t.days,day:state.activeDay,goals:goals().map(g=>({text:g.text,status:goalStatus(g)})),preferences:{pace:state.profile.pace,transport:state.profile.transport,people:state.profile.people,budget:state.profile.budget,arrival:state.profile.arrivalTime||'',departure:state.profile.departureTime||''},status:{arrived:st.arrived,energy:st.energy,hungry:st.hungry,traffic:st.traffic,delay:st.delay,time:clock(dateParts(t.city.tz).minute)},weather:Array.from({length:t.days},(_,d)=>({day:d,description:weatherFor(d)?weatherSummary(weatherFor(d)):'未知'})),items:t.items.slice(0,100).map(x=>({id:x.id,name:x.name,day:x.day,time:x.time,duration:x.duration,type:x.type,indoor:x.indoor,opening:x.opening||'',included:x.included,postponed:x.postponed,done:x.done,locked:x.locked,goal:protectedGoal(x)})),candidates:(state.data.places?.list||[]).filter(p=>p.id&&p.name).slice(0,50).map(p=>({id:p.id,name:p.name,type:p.type,indoor:!!p.indoor,opening:p.opening||''}))};
+}
+function applyModelActions(actions){
+ if(!Array.isArray(actions)||actions.length>12)throw Error('invalid');
+ const reports=[],t=state.trip;
+ const dayOK=d=>Number.isInteger(d)&&d>=0&&d<t.days;
+ for(const a of actions){
+  if(!a||typeof a!=='object')throw Error('invalid');
+  if(a.kind==='status'){
+   if(['good','normal','tired','exhausted'].includes(a.energy))state.status.energy=a.energy;
+   if(typeof a.hungry==='boolean')state.status.hungry=a.hungry;
+   if(['unknown','smooth','busy','delay'].includes(a.traffic))state.status.traffic=a.traffic;
+   if(Number.isInteger(a.delay)&&a.delay>=0&&a.delay<=240)state.status.delay=a.delay;
+   state.status.savedAt=Date.now();reports.push('已更新旅行者状态');continue;
+  }
+  if(a.kind==='replan'){
+   if(!dayOK(a.day))throw Error('day');const list=items(a.day).filter(x=>x.included&&!x.done&&!x.locked&&!x.skipped);
+   const r=chatReflow(a.day,list,{energy:state.status.energy,hungry:state.status.hungry,indoor:!!a.indoor||severe(weatherFor(a.day)),delay:state.status.delay});reports.push('第 '+(a.day+1)+' 天重排 '+r.changed+' 项，暂缓 '+r.skipped+' 项');continue;
+  }
+  if(a.kind==='add'){
+   const p=(state.data.places?.list||[]).find(p=>p.id===a.placeId);
+   if(!p||!dayOK(a.day)||t.items.some(x=>x.placeId===p.id&&x.included&&!x.postponed))throw Error('place');
+   const duration=TYPES[p.type]?.[2]||60,n=chatFreeTime(a.day,duration,typeof a.time==='string'&&/^\d\d:\d\d$/.test(a.time)?minutes(a.time):undefined);
+   if(n===null||severe(weatherFor(a.day))&&!p.indoor||['closed','outside','tight'].includes(hoursCheck(p.opening,n,0)))throw Error('time');
+   const x=makeItem(p,a.day,n,items(a.day).length,'AI 调整；开放及预约需核实');t.items.push(x);sortDay(a.day);reports.push('新增 '+x.name);continue;
+  }
+  const x=t.items.find(x=>x.id===a.id);
+  if(!x||x.done||x.locked||!x.included)throw Error('item');
+  if(a.kind==='postpone'){x.postponed=true;x.note=protectedGoal(x)?'目标保留，等条件合适再安排':'AI 调整：暂缓';reports.push('暂缓 '+x.name);continue;}
+  if(a.kind==='move'){
+   if(!dayOK(a.day)||typeof a.time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time))throw Error('time');
+   const start=minutes(a.time),win=adaptiveWindow(a.day,t.city,true),old=x.day;
+   if(start<win.start||start+x.duration>win.end||severe(weatherFor(a.day))&&!x.indoor||['closed','outside','tight'].includes(hoursCheck(x.opening,start,0)))throw Error('window');
+   Object.assign(x,{day:a.day,time:a.time,postponed:false,skipped:false,note:'AI 调整；开放及预约需核实'});
+   if(chatOverlap(x))throw Error('overlap');
+   sortDay(old);sortDay(a.day);reports.push('移动 '+x.name+' 到第 '+(a.day+1)+' 天 '+x.time);continue;
+  }
+  throw Error('action');
+ }
+ return reports;
+}
+async function enhancedIntent(text){
+ const t=text.trim();
+ if(/^(?:添加|新增|增加|设定|加入)目标[：:\s]*/.test(t)){
+  const added=addGoal(t.replace(/^(?:添加|新增|增加|设定|加入)目标[：:\s]*/,''));if(!added)return '请输入新的目标名称（最多 20 项）。';
+  planGoals();return '已记录旅行目标。后续调整优先保留；未核实地点仍需确认。';
+ }
+ const cancel=t.match(/^(?:我)?(?:取消目标|删除目标|不想实现(?:目标)?|放弃目标)[：:\s]*(.+)$/);
+ if(cancel){const key=goalKey(cancel[1]),matches=goals().filter(g=>goalKey(g.text)===key);if(matches.length!==1)return '未能唯一匹配目标，请说「取消目标：完整目标名称」。';state.profile.goals=goals().filter(g=>g.id!==matches[0].id);return '已取消目标「'+matches[0].text+'」。原有活动仍保留，可另外要求移出。';}
+ if(/^(?:优先安排全部目标|优先完成目标|帮我优先完成目标|重新安排目标)$/.test(t)){const n=planGoals();replan('优先旅行目标');return '已优先重新安排目标，新增或恢复 '+n+' 项。未安排目标仍保留。\n'+chatSummary();}
+ if(/^(?:撤销|取消刚才|恢复刚才|恢复上一步)/.test(t))return basicChatIntent(t);
+ if(aiEnabled()){
+  const before=chatSnapshot();
+  try{
+   const j=await proxyJSON(cloudProxy.url,cloudProxy.code,{op:'chat',context:modelContext(t)},18000);
+   if(!j||j.ok!==true||!Array.isArray(j.actions))throw Error('model');
+   const changes=applyModelActions(j.actions);
+   if(changes.length){forgetGuide();state.data.route=null;return '已按你的要求调整：\n'+changes.map(x=>'• '+x).join('\n')+'\n'+chatSummary()+'\n目标仍保留；营业和预约以官方通知为准。';}
+   if(typeof j.reply==='string'&&j.reply.trim())return 'AI 建议（本次未修改计划）：'+j.reply.trim().slice(0,550);
+   throw Error('empty');
+  }catch{state.trip.items=before.items;state.profile=before.profile;state.status={...before.status,position:state.status.position};state.activeDay=before.activeDay;state.revision=before.revision;}
+  return '在线 AI 暂不可用，已切换本机助手。\n'+await basicChatIntent(t);
+ }
+ return basicChatIntent(t);
+}
+// 保留原有规则模式；即使模型未配置也能编辑、撤销和进行状态调整。
+const basicChatIntent=chatIntent;
+chatIntent=enhancedIntent;
+const baseGenerateItinerary=generateItinerary;
+generateItinerary=function(){baseGenerateItinerary();planGoals();};
+const baseWindow=adaptiveWindow;
+adaptiveWindow=function(day,city,live=false){
+ const win=baseWindow(day,city,live),p=state.profile;
+ if(day===0&&/^([01]\d|2[0-3]):[0-5]\d$/.test(p.arrivalTime||''))win.start=Math.max(win.start,Math.min(1439,minutes(p.arrivalTime)+45));
+ if(state.trip&&day===state.trip.days-1&&/^([01]\d|2[0-3]):[0-5]\d$/.test(p.departureTime||''))win.end=Math.min(win.end,Math.max(0,minutes(p.departureTime)-90));
+ win.end=Math.max(win.start,win.end);return win;
+};
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-action]');if(!b||busy||chatSending||locating)return;
+ const a=b.dataset.action,g=goals().find(g=>g.id===b.dataset.id);
+ if(a==='goals-open')goalModal();
+ else if(a==='goal-done'&&g){g.done=!g.done;state.profile.goals=goals();save();render();goalModal();}
+ else if(a==='goal-remove'&&g){if(confirm('确定不再实现目标「'+g.text+'」？原行程不会自动删除。')){state.profile.goals=goals().filter(x=>x.id!==g.id);save();render();goalModal();}}
+ else if(a==='goal-plan'){const n=planGoals();if(state.trip)replan('优先旅行目标');save();render();goalModal();announce('已新增或恢复 '+n+' 项目标安排');}
+ else if(a==='prep-apply'){replan('抵离时间更新');for(let d=0;d<state.trip.days;d++){const win=adaptiveWindow(d,state.trip.city);for(const x of items(d))if(!x.done&&!x.locked&&x.included&&(minutes(x.time)<win.start||minutes(x.time)+x.duration>win.end)){x.postponed=true;x.note='抵离时间冲突，待重新安排';}}save();render();$('#prepDetails')?.setAttribute('open','');announce('已核对抵离时间；冲突活动已暂缓，目标保留');}
+ else if(a==='share-open')shareModal();
+ else if(a==='share-copy')await copyShare();
+ else if(a==='share-native'){if(navigator.share){try{await navigator.share({title:'随走旅行计划',text:safeShareText()});}catch(e){if(e.name!=='AbortError')await copyShare();}}else await copyShare();}
+ else if(a==='share-text')downloadShare();
+ else if(a==='share-save'){save();downloadBackup();}
+ else if(a==='ai-settings')aiSettings();
+});
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.id==='aiConsent'){state.profile.aiConsent=el.checked;save();render();}
+ if(el.dataset.prepCheck&&state.trip){state.trip.prepChecks={...(state.trip.prepChecks||{}),[el.dataset.prepCheck]:el.checked};save();render();$('#prepDetails')?.setAttribute('open','');}
+});
+document.addEventListener('submit',e=>{
+ if(e.target.id==='goalForm'){e.preventDefault();if(busy||chatSending)return;const t=new FormData(e.target).get('goal');if(addGoal(t)){save();render();goalModal();}else announce('请输入不重复的目标，最多 20 项');}
+ if(e.target.id==='quickChatForm'){e.preventDefault();if(busy||chatSending)return;const t=new FormData(e.target).get('text');if(String(t||'').trim()){openChat();sendChat(t);}}
+});
+
 load();restoreCities();if(!['UAPI 天气','高德天气'].includes(state.data.weather?.source))state.data.weather=null;if(state.data.route?.source!=='高德路线规划')state.data.route=null;if(travelling())state.activeDay=currentDay();upgradePlaceholderItems();save();render();backgroundRefresh('open');
 
 </script>
