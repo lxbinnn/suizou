@@ -87,6 +87,150 @@ body.walking{background:#f4f6ee;color:#153f34}
 .city-list-actions .btn{min-height:48px;padding-inline:8px;font-size:14px}
 @media(max-width:360px){.city-card .city-row{padding:11px 5px 11px 8px;gap:6px}.city-card .city-pin{width:28px;height:34px}.city-delete{margin-right:2px}.city-card .city-stage{font-size:11px}.city-list-actions .btn{font-size:13px}}
 
+/* 移动端紧凑布局：先看路线，再展开操作与数据。 */
+:root{--nav-height:55px}
+body:not(.walking) .app{padding:0 14px calc(var(--nav-height) + 18px + env(safe-area-inset-bottom))}
+body:not(.walking) .top{padding:9px 0 8px;min-height:44px;gap:8px}
+.brand{font-size:20px;gap:7px;line-height:1.2;letter-spacing:-.6px}
+.brandmark{width:28px;height:28px;border-radius:9px;font-size:16px}
+.subbrand{font-size:10px;margin-top:2px;letter-spacing:0}
+.view-plan .subbrand{display:none}
+.local{padding:3px 8px;font-size:10px}
+.nav{padding:4px 12px calc(4px + env(safe-area-inset-bottom))}
+.tab{min-height:46px;padding:4px 5px;font-size:11px;gap:1px;border-radius:11px}
+.tab .navicon{font-size:19px;line-height:1.1}
+.hero{min-height:0;padding:15px 16px;border-radius:17px;margin-bottom:10px}
+.hero:before,.hero:after{opacity:.65}
+.hero h1{font-size:23px;margin:0 0 4px;letter-spacing:-.65px;max-width:100%}
+.hero p{font-size:12px}
+.hero .eyebrow,.hero .hero-foot{display:none}
+body:not(.walking) #tripSync:not([hidden]){padding:6px 9px;margin:0 0 7px;gap:6px;border-radius:11px;flex-wrap:nowrap;min-height:36px}
+.sync-title{font-size:12px;line-height:1.35}
+.sync-title i{margin-right:4px;width:6px;height:6px;vertical-align:1px}
+.sync-times{font-size:10px;margin-top:1px;line-height:1.3}
+.sync-weather{font-size:12px;max-width:43%;line-height:1.3}
+.cities-bar{gap:5px;margin-bottom:8px;flex-wrap:wrap}
+.cities-bar button,.drawer-cities button{padding:5px 9px;min-height:36px;font-size:12px;border-radius:9px;gap:4px}
+.cities-bar button[data-action=city-open]{min-width:0;flex:1}
+.cities-bar button span{font-size:11px}
+.btn{min-height:40px;padding:8px 12px;border-radius:11px;font-size:13px;gap:5px}
+.btn.primary{min-height:44px;font-size:14px;border-radius:12px}
+.btn.small{min-height:35px;padding:6px 9px;font-size:12px}
+.card{padding:13px;margin-bottom:9px;border-radius:16px}
+.card h2,.section-title{font-size:16px;margin-bottom:9px}
+.field{margin-bottom:10px}
+.field label,.label{margin-bottom:4px}
+.chips{gap:5px}
+.chip{padding:6px 10px;min-height:36px;border-radius:10px}
+input:not([type=checkbox]),select,textarea{font-size:16px;padding:9px 10px;min-height:44px;border-radius:10px}
+.hint{padding:8px 10px;margin:7px 0;border-radius:10px}
+.details{margin-top:9px;padding-top:8px}
+.toast{bottom:calc(var(--nav-height) + 10px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 24px);padding:8px 11px;border-radius:10px;font-size:12px}
+.sheet{padding:16px;border-radius:20px;max-height:min(88vh,88dvh)}
+.sheet-header{margin-bottom:12px}
+.sheet h2{font-size:19px}
+.city-list-actions .btn{min-height:43px}
+
+/* 我的行程：城市标题、全程概览、分日路线。 */
+.plan-summary{display:flex;align-items:center;justify-content:space-between;gap:9px;background:#214e3a;color:#fff;border-radius:14px;padding:10px 12px;margin:0 0 10px}
+.plan-summary-text{min-width:0;flex:1}
+.plan-summary h1{font-size:21px;line-height:1.2;letter-spacing:-.65px;margin:0 0 4px;overflow-wrap:anywhere}
+.plan-summary h1 span{font-size:.9em;white-space:nowrap}
+.plan-summary p{font-size:11px;line-height:1.35;color:#e2ebdf;margin:0}
+.plan-summary .plan-confirm{min-height:38px;padding:7px 10px;font-size:12px;white-space:nowrap;border-radius:10px;background:#e0efc5;color:#214e3a;flex-shrink:0}
+.plan-overview{margin:0 0 8px}
+.overview-heading{display:flex;align-items:center;justify-content:space-between;margin:0 1px 5px}
+.overview-heading h2{font-size:15px;line-height:1.35;margin:0;letter-spacing:-.2px}
+.overview-heading>span{font-size:11px;color:#667b6c}
+.overview-list{border:1px solid #dce5d9;border-radius:13px;overflow:hidden;background:#fff}
+.overview-list.many-days{max-height:228px;max-height:min(228px,36dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.overview-day{width:100%;display:flex;gap:8px;align-items:center;min-height:49px;border-radius:0;background:#fff;text-align:left;padding:6px 8px;border:0;border-bottom:1px solid #e6ece3;color:var(--ink)}
+.overview-day:last-child{border-bottom:0}
+.overview-day.selected{background:#eef4e5;box-shadow:inset 3px 0 #58805a}
+.overview-date{display:flex;flex-direction:column;justify-content:center;align-self:stretch;min-width:51px;flex:0 0 51px;border-right:1px solid #dce5d9;line-height:1.3;color:#315c46}
+.overview-date strong{font-size:12px;white-space:nowrap}
+.overview-date small{font-size:10px;color:#607769;margin-top:2px}
+.overview-route{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;line-height:1.35}
+.overview-names{font-size:12px;font-weight:650;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.overview-route small{font-size:10px;color:#607769}
+.overview-arrow{font-size:20px;line-height:1;color:#709279;flex-shrink:0}
+.plan-tools{display:flex;align-items:center;gap:5px;margin:0 0 9px}
+.plan-tools button{min-height:37px;padding:6px 9px;font-size:12px;white-space:nowrap;border-radius:9px;min-width:0}
+.plan-tools .plan-talk{flex:1;color:#235941;background:#e1eed9;border:1px solid #c9dfc4;font-weight:750;padding-inline:7px}
+.plan-day{scroll-margin-top:8px}
+.day-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 4px}
+.day-heading h2{font-size:16px;margin:0;line-height:1.3}
+.day-heading h2 span{font-size:12px;color:#607769;font-weight:600}
+.day-heading p{font-size:11px;color:#607769;margin:2px 0 0}
+.day-caption{display:flex;justify-content:space-between;align-items:center;gap:5px;color:#607769;font-size:10px;line-height:1.35;margin:4px 0 5px}
+.day-caption>span:first-child{overflow-wrap:anywhere;min-width:0}
+.day-caption>span:last-child{white-space:nowrap}
+.view-plan .route-card{display:grid;grid-template-columns:40px minmax(0,1fr);gap:0;margin:0 0 4px;padding:0 6px 0 0;border-radius:11px;box-shadow:none;align-items:start}
+.view-plan .route-card .check{height:48px;padding:0;align-items:center;justify-content:center;cursor:pointer}
+.view-plan .route-card .check input{position:relative;width:17px;height:17px;min-height:17px;margin:0;cursor:pointer}
+.item-expand{min-width:0}
+.route-summary{display:flex;align-items:center;gap:7px;cursor:pointer;list-style:none;min-height:48px;padding:5px 2px}
+.route-summary::-webkit-details-marker{display:none}
+.route-summary .time{font-size:12px;min-width:38px;flex-shrink:0}
+.route-name{min-width:0;flex:1;line-height:1.3}
+.route-name strong{display:block;font-size:13px;font-weight:720;overflow-wrap:anywhere}
+.route-name small{display:block;font-size:10px;color:#688073;margin-top:2px;overflow-wrap:anywhere}
+.route-card.done{opacity:.70}
+.route-card.done .route-name strong{text-decoration:line-through}
+.route-chevron{font-size:16px;color:#709279;flex-shrink:0}
+.item-expand[open] .route-chevron{transform:rotate(180deg)}
+.route-detail{padding:3px 4px 9px 2px;border-top:1px solid #e6ece3}
+.route-detail p{font-size:11px;margin:4px 0}
+.route-detail .actions{gap:4px;margin-top:6px}
+.route-detail .icon-btn{min-height:34px;font-size:12px;padding:5px 8px;border-radius:8px}
+.plan-bottom{margin-top:12px}
+.view-plan .empty{padding:12px}
+
+/* 旅行中把目的地与行动放到图形前后的首屏。 */
+.walking .app{padding-inline:14px}
+.walk-bar{height:47px;margin-inline:-4px}
+.walk-bar strong{font-size:20px}
+.walk-context{padding-bottom:6px;font-size:12px}
+.walk-context button{font-size:12px}
+.next-card,.arrival{border-radius:18px}
+.next-card .lake{height:clamp(58px,11dvh,90px)}
+.picture>span{top:8px;left:9px;padding:4px 8px;font-size:11px}
+.next-body{padding:12px 15px 6px}
+.next-body h1{font-size:clamp(22px,6.5vw,28px);margin:4px 0 7px;line-height:1.25}
+.next-eyebrow{font-size:12px}
+.lead{font-size:15px;margin-bottom:5px}
+.guide-go,.next-body>.primary{min-height:45px;font-size:15px;margin-top:9px;border-radius:12px}
+.check-line{font-size:11px;min-height:28px}
+.next-actions{margin-top:5px}
+.next-actions button{min-height:40px;font-size:13px}
+.quick-live{gap:7px;margin-top:8px}
+.quick-live button{min-height:42px;font-size:13px;border-radius:12px}
+.arrival .lake{height:clamp(76px,13dvh,112px)}
+.arrival>div{padding:15px}
+.arrival h1{font-size:23px;margin:2px 0 6px}
+.arrival p{font-size:13px;line-height:1.6;margin:6px 0 10px}
+.arrival .details{margin:10px 0}
+.drawer-row{padding:10px 0;min-height:42px}
+.drawer-cities{margin-bottom:10px}
+.drawer-buttons{gap:6px;margin-top:12px}
+.side-open .sheet{padding-inline:15px}
+.chat-sheet .chat-form textarea{min-height:45px}
+.chat-send{min-height:45px}
+@media(max-width:350px){
+ body:not(.walking) .app{padding-inline:10px}
+ .cities-bar{gap:4px}
+ .cities-bar button{padding:5px 7px;font-size:11px;min-height:36px}
+ .plan-summary{padding:9px 10px;gap:5px}
+ .plan-summary h1{font-size:19px}
+ .plan-summary .plan-confirm{padding-inline:8px;font-size:11px}
+ .overview-day{gap:6px;padding-inline:7px}
+ .overview-date{flex-basis:47px;min-width:47px}
+ .plan-tools{gap:4px}
+ .plan-tools button{padding-inline:7px;font-size:11px}
+ .walking .app{padding-inline:10px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
 </style>
 </head>
 <body>
@@ -364,7 +508,10 @@ const OFFLINE_PLACES={
  '上海':{url:'https://www.meet-in-shanghai.net/cn/guide/must-check-in-i-heard-that-i-have-been-to-these-places-before-i-have-been-to-shanghai-103322/',list:[['外滩','sight'],['陆家嘴','sight',false,'https://rsj.sh.gov.cn/t05_17891/20260611/t0035_1441416.html'],['东方明珠广播电视塔','sight',true],['豫园','nature'],['上海新天地','food'],['南京路步行街','shop'],['中华艺术宫（上海美术馆）','culture',true],['上海博物馆','culture',true,'https://rsj.sh.gov.cn/t05_17891/20260611/t0035_1441416.html']]},
  '成都':{url:'https://www.chinatravelroute.com/zh/cities',list:[['成都大熊猫繁育研究基地','sight'],['锦里','food',false,'https://www.cdjinli.com/about/intro/']]},
  '西安':{url:'https://www.chinatravelroute.com/zh/cities',list:[['秦始皇帝陵博物院（兵马俑）','culture',true],['西安城墙','sight']]},
- '杭州':{url:'https://www.chinatravelroute.com/zh/cities',list:[['西湖','nature']]},
+ '杭州':{url:'https://wgly.hangzhou.gov.cn/module/download/downfile.jsp?classid=0&filename=c3ccb4250d3143a09047ee20fbe1170c.pdf',list:[
+ ['西湖','nature'],['雷峰塔','sight'],['断桥残雪','sight'],['灵隐飞来峰景区','sight',false,'https://credit.hangzhou.gov.cn/col/col1229634862/art/2026/art_06ae9a789be74a728c4d3ab85495d57d.html'],['西溪国家湿地公园','nature'],['岳王庙','culture'],['河坊街','shop'],['鼓楼','sight'],['拱宸桥','sight'],['南宋官窑博物馆','culture',true],['中国扇博物馆','culture',true],['中国刀剪剑博物馆','culture',true],['太子湾公园','nature',false,'https://zfgb.hangzhou.gov.cn/11/105220253/t117220253054/518894.shtml'],['桥西直街','relax'],
+ ['新丰小吃（中山中路分店）','food',true,'https://www.amap.com/place/B023B06RJ2','中山中路319号'],['知味观（湖滨总店）','food',true,'https://www.amap.com/place/B0FFJWK1JV','仁和路83-1号'],['奎元馆（解放路店）','food',true,'https://www.amap.com/place/B023B08YIW','解放路154号'],['慧娟面馆（望江路店）','food',true,'https://www.amap.com/place/B023B05MME','望江路132号'],['杭州酒家（延安路店）','food',true,'https://www.amap.com/place/B023B1994H','延安路205号'],['楼外楼（孤山）','food',true],['菊英面店（中山南路总店）','food',true,'https://www.amap.com/place/B0FFIA5FV5','中山南路368号'],['方老大（江城路店）','food',true,'https://www.amap.com/place/B0FFIPE4M6','江城路629号'],['高银美食街','food',false,'https://www.amap.com/place/B023B0BGN3','高银街与河坊街交叉口西20米']
+ ]},
  '广州':{url:'https://www.chinatravelroute.com/zh/cities',list:[['广州塔','sight',true]]}
 };
 function curatedPlaces(city){
@@ -612,15 +759,55 @@ function options(group,values,current){return `<div class="chips">${Object.entri
 function hero(title,desc,extra=''){return `<section class="hero"><div class="eyebrow">✦ 随走旅行助手</div><h1>${esc(title)}</h1><p>${esc(desc)}</p>${extra}</section>`;}
 function btn(action,label,cls='primary block',extra=''){return `<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${label}</button>`;}
 function renderSetup(){const p=state.profile;return `${hero('今天，想去哪儿？','告诉我你的旅行方式，剩下的交给随走。','<div class="hero-foot"><span>实时天气</span><span>顺路规划</span><span>随时调整</span></div>')}
-<section class="card"><h2>📍 去哪儿</h2>${field('目的地城市','destination',p.destination,'text','placeholder="例如：成都、东京、Paris" maxlength="80" autocomplete="off"')}<div class="grid2">${field('出发日期','date',p.date,'date','required')}<div class="field"><label for="days">旅行天数</label><select id="days" data-field="days">${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${p.days===i+1?'selected':''}>${i+1} 天</option>`).join('')}</select></div></div><div class="hint" style="margin-bottom:13px">时间自动安排 · 出发前按旅行节奏生成大体计划；抵达后，以目的地当地时间和你的实时状态为准。</div><div class="field"><span class="label">和谁一起</span>${options('people',{'独自':'独自','情侣':'情侣','朋友':'朋友','亲子':'亲子','家人':'家人'},p.people)}</div></section>
-<section class="card"><h2>🎒 想怎么玩</h2><div class="field"><span class="label">旅行偏好（可多选，先选的优先）</span><div class="chips">${PREFS.map(k=>chip('prefs',k,TYPES[k][0]+' '+TYPES[k][1],p.prefs.includes(k))).join('')}</div></div><div class="field"><span class="label">节奏</span>${options('pace',PACE,p.pace)}</div><div class="field"><span class="label">预算倾向（按地图标签参考，不含实时价格）</span>${options('budget',BUDGET,p.budget)}</div><div class="field"><span class="label">交通方式</span>${options('transport',TRANS,p.transport)}</div><div class="field"><label for="note">还有什么想告诉我？（选填）</label><textarea id="note" data-field="note" maxlength="200" placeholder="如：带小朋友、想睡到自然醒、不吃辣...">${esc(p.note)}</textarea><div class="tiny">备注随计划保存，自动规则依据上方结构化选项。亲子和家人行程减少景点数量，留更多休息时间。</div></div></section>
+<section class="card"><h2>📍 去哪儿</h2>${field('目的地城市','destination',p.destination,'text','placeholder="例如：成都、东京、Paris" maxlength="80" autocomplete="off"')}<div class="grid2">${field('出发日期','date',p.date,'date','required')}<div class="field"><label for="days">旅行天数</label><select id="days" data-field="days">${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${p.days===i+1?'selected':''}>${i+1} 天</option>`).join('')}</select></div></div><div class="hint" style="margin-bottom:13px">抵达后，自动根据当地时间和你的状态调整行程。</div><div class="field"><span class="label">和谁一起</span>${options('people',{'独自':'独自','情侣':'情侣','朋友':'朋友','亲子':'亲子','家人':'家人'},p.people)}</div></section>
+<section class="card"><h2>🎒 想怎么玩</h2><div class="field"><span class="label">旅行偏好（可多选，先选的优先）</span><div class="chips">${PREFS.map(k=>chip('prefs',k,TYPES[k][0]+' '+TYPES[k][1],p.prefs.includes(k))).join('')}</div></div><div class="field"><span class="label">节奏</span>${options('pace',PACE,p.pace)}</div><div class="field"><span class="label">预算倾向（不含实时价格）</span>${options('budget',BUDGET,p.budget)}</div><div class="field"><span class="label">交通方式</span>${options('transport',TRANS,p.transport)}</div><div class="field"><label for="note">其他需求（选填）</label><textarea id="note" data-field="note" maxlength="200" placeholder="如：带小朋友、想睡到自然醒、不吃辣...">${esc(p.note)}</textarea><div class="tiny">备注随计划保存，自动规则依据上方结构化选项。亲子和家人行程减少景点数量，留更多休息时间。</div></div></section>
 <section class="card"><div class="row spread"><div><h3 style="margin:0">联网获取最新数据</h3><div class="tiny">打开行程或返回页面时自动更新天气和地点。关闭后使用本机数据。</div></div><input type="checkbox" aria-label="联网获取数据" data-field="online" ${p.online?'checked':''}></div></section>${btn('generate',busy?`<span class="loader"></span> ${esc(busyLabel)}`:'生成我的旅行计划 →','primary block',busy?'disabled':'')}${state.trip?`<p class="tiny" style="text-align:center">再次生成只替换当前城市计划。去其他城市请点「新增城市」。</p>`:''}<details class="details"><summary>数据与隐私</summary>${btn('connection','国内数据服务','light block')}<p class="muted">行程与个人状态保存在本机。联网时使用 UAPI 查询城市和天气，抵达后按授权位置查询区县。配置高德服务后可向高德发送出发地和目的地坐标、地点名，查询路线和营业时间。网络错误、接口限流或离线时仍保留本地计划。</p></details>`;}
 function dataSummary(){const {weather:w,places:p,route:r}=state.data;return '<details class="details"><summary>数据来源与更新时间</summary><p class="muted">天气 · '+(w?.at?esc((w.source||'本机缓存')+' '+formatStamp(w.at)):'未取得')+(w?.error?'（更新失败）':'')+'</p><p class="muted">地点 · '+(hasMapService()?'高德地图 / ':'')+'本地精选及已保存的地点 · '+(p?.list?.length||0)+' 个候选'+(p?.at?' · '+formatStamp(p.at):'')+'</p><p class="muted">路线 · '+(r?.at&&r.itemId===nextItem()?.id&&r.source==='高德路线规划'?'高德地图 '+formatStamp(r.at):'未取得当前线路')+'。未核实的路况和临时公告以现场及官方通知为准。</p></details>';}
-function dayStrip(){return `<div class="days" aria-label="旅行日期">${Array.from({length:state.trip.days},(_,i)=>`<button class="day ${i===state.activeDay?'selected':''}" data-action="day" data-day="${i}" aria-pressed="${i===state.activeDay}">第 ${i+1} 天<small>${shortDate(dayDate(i))}</small></button>`).join('')}</div>`;}
-function itemCard(x,prev=null){const type=TYPES[x.type]||TYPES.custom,dist=distance(prev,x),gap=prev&&coord(prev)&&coord(x)?travelTime(prev,x,state.profile.transport,state.status.arrived?state.status.traffic:'unknown'):null;return `<article class="route-card ${x.done?'done':''} ${!x.included||x.postponed?'disabled-item':''}"><div class="check"><input type="checkbox" aria-label="${state.trip.confirmed?'完成':'纳入'} ${esc(x.name)}" data-item-check="${esc(x.id)}" ${(state.trip.confirmed?x.done:x.included)?'checked':''} ${state.trip.confirmed&&!x.included?'disabled':''}></div><div><div class="route-meta"><span class="time">${esc(x.time)}</span><span class="badge">${type[0]} ${type[1]}</span>${x.locked?'<span class="badge">🔒 已锁定</span>':''}${x.postponed?'<span class="badge warn">暂缓</span>':''}${!x.included?'<span class="badge warn">未纳入</span>':''}</div><h3>${esc(x.name)}</h3><p>${x.duration} 分钟 · ${esc(x.source||'手动添加')}${x.indoor?' · 室内':''}${gap!==null?` · 距前一站约 ${dist.toFixed(1)} km / ${gap} 分（估算）`:''}</p>${safeSource(x.mapSource)?`<p><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(safeSource(x.mapSource))}">查看地点来源 ↗</a></p>`:''}${x.note?`<p>${esc(x.note)}</p>`:''}${x.opening?`<p>地图营业时间标签：${esc(x.opening)}（出发前核实）</p>`:''}${x.originalName?`<p>原活动：${esc(x.originalName)}</p>`:''}<div class="actions">${x.included&&!x.postponed?`<a class="icon-btn link-button" href="${esc(mapLink(x,state.trip.confirmed?'route':'search'))}" target="_blank" rel="noopener noreferrer">高德地图 ↗</a>`:''}<button class="icon-btn" data-action="edit" data-id="${esc(x.id)}">编辑</button><button class="icon-btn" data-action="lock" data-id="${esc(x.id)}">${x.locked?'解锁':'锁定'}</button>${state.trip.confirmed?`<button class="icon-btn" data-action="include" data-id="${esc(x.id)}">${x.included?'移出':'纳入'}</button>`:''}<button class="icon-btn" data-action="delete" data-id="${esc(x.id)}" aria-label="删除 ${esc(x.name)}">删除</button></div></div></article>`;}
+/* 行程概览与分日明细。概览直接从已保存的当前行程派生，自动跟随每次调整。 */
+function planOverview(){
+ const t=state.trip,total=t.items.filter(x=>x.included&&!x.postponed).length;
+ const days=Array.from({length:t.days},(_,i)=>{
+  const all=items(i),list=all.filter(x=>x.included&&!x.postponed),done=list.filter(x=>x.done).length;
+  // 首屏用最多四个地点概括一天，门店分店名称保留在分日明细中。
+  const remaining=list.filter(x=>!x.done),shown=remaining.length?remaining:list;
+  const known=shown.filter(x=>x.source!=='待选地点'),unknown=shown.filter(x=>x.source==='待选地点');
+  const names=known.slice(0,4).map(x=>String(x.name).replace(/[（(][^）)]*(?:店|分店|总店)[）)]$/,''));
+  const kinds=[...new Set(unknown.map(x=>TYPES[x.type]?.[1]||'自选活动'))];
+  const preview=names.length?names.join(' → ')+(known.length>4?' 等':''):kinds.length?kinds.join('、')+'（待选地点）':'暂无安排';
+  return '<button type="button" class="overview-day '+(state.activeDay===i?'selected':'')+'" data-action="day" data-day="'+i+'" aria-pressed="'+(state.activeDay===i)+'"><span class="overview-date"><strong>第 '+(i+1)+' 天</strong><small>'+esc(shortDate(dayDate(i)))+'</small></span><span class="overview-route"><span class="overview-names">'+esc(preview)+'</span><small>'+list.length+' 站'+(unknown.length?' · '+unknown.length+' 站待选':'')+(t.confirmed?' · 已完成 '+done:'')+(all.some(x=>x.included&&x.postponed)?' · 有暂缓':'')+'</small></span><span class="overview-arrow" aria-hidden="true">›</span></button>';
+ }).join('');
+ return '<section class="plan-overview" aria-label="全程概览"><div class="overview-heading"><h2>行程一览</h2><span>共 '+total+' 站</span></div><div class="overview-list '+(t.days>4?'many-days':'')+'">'+days+'</div></section>';
+}
+function compactPlanSummary(){
+ const t=state.trip,p=state.profile;
+ const status=t.confirmed?(state.status.arrived?'旅行中':'待抵达'):'待确认';
+ const action=t.confirmed?btn('to-live',state.status.arrived?'继续旅行 ›':'出发 / 抵达 ›','plan-confirm'):btn('confirm','确认计划','plan-confirm');
+ return '<section class="plan-summary"><div class="plan-summary-text"><h1>'+esc(t.city.name)+' <span>· '+t.days+' 日游</span></h1><p>'+esc(shortDate(t.startDate))+'–'+esc(shortDate(plusDate(t.startDate,t.days-1)))+' · '+status+' · '+esc(TRANS[p.transport]||'')+'</p></div>'+action+'</section>';
+}
+function planTools(){
+ return '<div class="plan-tools"><button type="button" class="plan-talk" data-action="chat-open">✦ 和随走聊聊</button>'+btn('update-plan',busy?'刷新中…':'↻ 刷新','light','aria-label="刷新地点和天气" '+(busy?'disabled':''))+btn('to-setup','偏好','light','aria-label="修改旅行偏好"')+btn('settings','管理','light','aria-label="行程管理"')+'</div>';
+}
+function itemCard(x,prev=null){
+ const type=TYPES[x.type]||TYPES.custom,dist=distance(prev,x),gap=prev&&coord(prev)&&coord(x)?travelTime(prev,x,state.profile.transport,state.status.arrived?state.status.traffic:'unknown'):null;
+ const isDone=x.done&&state.trip.confirmed;
+ const flags=[x.locked?'已锁定':'',x.postponed?'暂缓':'',!x.included?'未纳入':'',x.source==='待选地点'?'待选地点':'',isDone?'已完成':''].filter(Boolean);
+ return `<article class="route-card ${isDone?'done':''} ${!x.included||x.postponed?'disabled-item':''}"><label class="check"><input type="checkbox" aria-label="${state.trip.confirmed?'完成':'纳入'} ${esc(x.name)}" data-item-check="${esc(x.id)}" ${(state.trip.confirmed?x.done:x.included)?'checked':''} ${state.trip.confirmed&&!x.included?'disabled':''}></label><details class="item-expand" data-item-id="${esc(x.id)}"><summary class="route-summary"><span class="time">${esc(x.time)}</span><span class="route-name"><strong>${esc(x.name)}</strong><small>${type[0]} ${type[1]} · ${x.duration} 分钟${flags.length?' · '+flags.join(' · '):''}</small></span><span class="route-chevron" aria-hidden="true">⌄</span></summary><div class="route-detail"><p>${esc(x.source||'手动添加')}${x.indoor?' · 室内':''}${gap!==null?` · 距前一站约 ${dist.toFixed(1)} km / ${gap} 分（估算）`:''}</p>${safeSource(x.mapSource)?`<p><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(safeSource(x.mapSource))}">查看地点来源 ↗</a></p>`:''}${x.note?`<p>${esc(x.note)}</p>`:''}${x.opening?`<p>地图营业时间标签：${esc(x.opening)}（出发前核实）</p>`:''}${x.originalName?`<p>原活动：${esc(x.originalName)}</p>`:''}<div class="actions">${x.included&&!x.postponed?`<a class="icon-btn link-button" href="${esc(mapLink(x,state.trip.confirmed?'route':'search'))}" target="_blank" rel="noopener noreferrer">高德地图 ↗</a>`:''}<button class="icon-btn" data-action="edit" data-id="${esc(x.id)}">编辑</button><button class="icon-btn" data-action="lock" data-id="${esc(x.id)}">${x.locked?'解锁':'锁定'}</button>${state.trip.confirmed?`<button class="icon-btn" data-action="include" data-id="${esc(x.id)}">${x.included?'移出':'纳入'}</button>`:''}<button class="icon-btn" data-action="delete" data-id="${esc(x.id)}" aria-label="删除 ${esc(x.name)}">删除</button></div></div></details></article>`;
+}
+
 function timeline(){const list=items();if(!list.length)return `<div class="card empty"><strong>这一天还没有安排</strong>点击下方添加一个活动。</div>`;let prev=null;return list.map(x=>{const h=itemCard(x,prev);if(x.included&&!x.postponed&&coord(x))prev=x;return h;}).join('');}
 function weatherSummary(w){return w?`${weatherIcon(w.code)} ${w.text||weatherText(w.code)} ${finite(w.temp)?Math.round(w.temp)+'°':''}`:'天气待更新';}
-function renderPlan(){if(!state.trip)return `${hero('先规划你的旅行','填写几项偏好，即可生成行程。')}${btn('to-setup','开始规划 →')}`;const t=state.trip,w=weatherFor(state.activeDay),list=items(),included=list.filter(x=>x.included&&!x.postponed),done=included.filter(x=>x.done).length;return `${hero(`${t.city.name} · ${t.days} 日游`,`${shortDate(t.startDate)} — ${shortDate(plusDate(t.startDate,t.days-1))}  /  ${t.confirmed?'计划已确认':'初步旅行计划，挑你喜欢的项目'}`,`<div class="hero-foot"><span>${esc(PACE[state.profile.pace])}</span><span>${esc(TRANS[state.profile.transport])}</span><span>${esc(state.profile.people)}</span></div>`)}<div class="stats"><div class="stat"><small>当天活动</small><b>${included.length} 项</b></div><div class="stat"><small>预计活动时间</small><b>${(included.reduce((s,x)=>s+x.duration,0)/60).toFixed(1)} h</b></div><div class="stat"><small>${w?(w.time?'当前天气':'当日预报 · 最高温'):'天气预报'}</small><b style="font-size:13px">${esc(weatherSummary(w))}</b></div></div>${chatLauncher()}${dayStrip()}${state.data.places?.list?.length?'':`<div class="hint warn">尚未获得真实地点，带“待选地点”的活动仅为类型提示，并非已核实的地点。请刷新或搜索地图。${state.profile.online?'稍后可联网刷新。':' 当前为离线模式。'}</div>`}<div class="tabs-head"><h2>第 ${state.activeDay+1} 天行程</h2>${btn('add','＋ 添加','secondary small')}</div>${t.confirmed?`<div class="progress"><span style="width:${included.length?done/included.length*100:0}%"></span></div><div class="tiny">已完成 ${done} / ${included.length} 项 · 锁定项目不会被自动改动。</div>`:`<p class="plan-note">勾选想去的活动，随时编辑、删除、增加；锁定必去项目。</p>`}${timeline()}<div class="sticky-actions">${t.confirmed?btn('to-live',state.status.arrived?'进入旅行中 →':'出发准备 / 抵达 →'):btn('confirm','✓ 确认计划，准备出发')}${!t.confirmed?`<div class="row" style="margin-top:7px">${btn('to-setup','修改旅行偏好','light block')}${btn('update-plan',busy?'正在刷新…':'刷新地点 / 天气','light block',busy?'disabled':'')}</div>`:''}</div>${dataSummary()}${btn('settings','行程管理','light block small')}`;}
+function renderPlan(){
+ if(!state.trip)return `${hero('先规划你的旅行','填写几项偏好，即可生成行程。')}${btn('to-setup','开始规划 →')}`;
+ const t=state.trip,w=weatherFor(state.activeDay),list=items(),included=list.filter(x=>x.included&&!x.postponed),done=included.filter(x=>x.done).length;
+ const hours=(included.reduce((s,x)=>s+x.duration,0)/60).toFixed(1);
+ const weather=w?(w.time?'当前 ':'预报 ')+weatherSummary(w):'天气待更新';
+ return compactPlanSummary()+planOverview()+planTools()+
+ '<section class="plan-day" id="dayDetail" aria-label="分日行程"><div class="day-heading"><div><h2>第 '+(state.activeDay+1)+' 天 <span>· '+esc(shortDate(dayDate(state.activeDay)))+'</span></h2><p>'+included.length+' 站 · 约 '+hours+' 小时'+(t.confirmed?' · 已完成 '+done:'')+' · '+esc(weather)+'</p></div>'+btn('add','＋ 添加','secondary small')+'</div><div class="day-caption"><span>'+(t.confirmed?'勾选完成':'勾选保留')+' · 点活动展开详情</span></div>'+
+ (state.data.places?.list?.length?'':'<div class="hint warn">尚未获取真实地点，待选地点需在地图核实。</div>')+
+ timeline()+'</section>'+dataSummary()+
+ '<div class="plan-bottom">'+(t.confirmed?btn('to-live',state.status.arrived?'继续旅行 ›':'出发 / 抵达 ›','primary block'):btn('confirm','确认计划，准备出发','primary block'))+'</div>';
+}
+
 /* 抵达与下一站。用行程、站点、定位时间标识每次请求，过期响应不改变当前建议。 */
 let guide=null,guideRun=0,locating=false,locationHint='',arrivalStage='',drawerDay=0,arrivalRun=0;
 function travelling(){return state.view==='live'&&state.trip?.confirmed&&state.status.arrived;}
@@ -801,7 +988,7 @@ function landscape(){
 function renderLive(){
  const t=state.trip;
  if(!t||!t.confirmed)return hero('先确认旅行计划','确认后，到达目的地就能开始导航。')+btn(t?'to-plan':'to-setup',t?'查看行程':'开始规划');
- if(!state.status.arrived)return '<section class="arrival">'+landscape()+'<div><h1>前往'+esc(t.city.name)+'</h1><p>抵达后，随走会根据当地时间、位置和天气，告诉你先去哪儿。</p>'+btn('arrive','我已到达，安排下一站')+'<p class="tiny">点击后会申请定位。允许后，旅途中刷新、完成一站或前台使用满 15 分钟时会更新位置。联网时，区县和天气查询使用 UAPI 或高德，路线查询使用已配置的高德服务。可随时在行程侧栏关闭定位。</p>'+btn('to-plan','查看完整行程','light block')+'</div></section>';
+ if(!state.status.arrived)return '<section class="arrival">'+landscape()+'<div><h1>前往'+esc(t.city.name)+'</h1><p>抵达后，随走会根据当地时间、位置和天气，告诉你先去哪儿。</p>'+btn('arrive','我已到达，安排下一站')+'<p class="tiny">抵达后申请定位，用于安排下一站。</p><details class="details"><summary>定位与数据说明</summary><p class="tiny">允许后，旅途中刷新、完成一站或前台使用满 15 分钟时会更新位置。联网时，区县和天气查询使用 UAPI 或高德，路线查询使用已配置的高德服务。可随时在行程侧栏关闭定位。</p></details>'+btn('to-plan','查看完整行程','light block')+'</div></section>';
  const city=t.city,s=state.status,n=dateParts(city.tz),x=nextItem(),g=guide?.key===guideKey()?guide:null,w=freshConditions(),mode=g?.chosen?.mode||state.profile.transport;
  const time=clock(n.minute),day=state.activeDay,loc=esc(currentArea()),weather=w?(state.data.weather.local?'':city.name+' · ')+weatherSummary(w):'天气待更新';
  const top='<header class="walk-bar"><button data-action="drawer" aria-label="展开行程">'+glyph('menu',20)+' 行程</button><strong>随走</strong><button data-action="refresh-live" aria-label="重新定位并更新" '+(locating?'disabled':'')+'>'+glyph('refresh',19)+' 刷新</button></header>'+
@@ -860,7 +1047,7 @@ function feeling(){
  modal('调整状态','<div id="feelings"><div class="field"><span class="label">现在的体力</span>'+options('energy',ENERGY,s.energy)+'</div><div class="field"><span class="label">要先吃饭吗？</span><div class="chips">'+chip('hungry','yes','我饿了',s.hungry)+chip('hungry','no','不饿',!s.hungry)+'</div></div><div class="field"><span class="label">交通方式</span>'+options('transport',TRANS,state.profile.transport)+'</div><div class="field"><span class="label">路上堵吗？</span>'+options('traffic',TRAFFIC,s.traffic)+'</div><div class="field"><label for="delay">额外延误</label><select id="delay" data-field="delay">'+[0,15,30,60,90,120].map(v=>'<option value="'+v+'" '+(v===s.delay?'selected':'')+'>'+v+' 分钟</option>').join('')+'</select></div><textarea id="statusNote" data-field="statusNote" placeholder="其他备注，仅保存在本机" maxlength="200">'+esc(s.note)+'</textarea>'+btn('adapt','按现在的状态调整','primary block')+'</div>');
 }
 
-function render(){if(travelling()&&!chatSending)state.activeDay=currentDay();document.body.classList.toggle('walking',!!travelling());onGuideChange();showSync();const nav=[['setup','✧','出发计划'],['plan','☷','我的行程'],['live','↗','旅途中']];$('#nav').innerHTML=nav.map(([v,i,l])=>`<button class="tab ${state.view===v?'active':''}" data-action="nav" data-view="${v}" aria-current="${state.view===v?'page':'false'}"><span class="navicon" aria-hidden="true">${i}</span>${l}</button>`).join('');$('#main').innerHTML=(storageMessage?`<div class="hint warn">${esc(storageMessage)}</div>`:'')+cityBar()+(state.view==='setup'?renderSetup():state.view==='plan'?renderPlan():renderLive());$('#saveState').textContent=storageOK?'● 本机保存':'○ 暂未保存';}
+function render(){const expanded=new Set(Array.from(document.querySelectorAll('.item-expand[open]'),el=>el.dataset.itemId));const overviewScroll=$('.overview-list')?.scrollTop||0;document.body.classList.toggle('view-plan',state.view==='plan'&&!!state.trip);if(travelling()&&!chatSending)state.activeDay=currentDay();document.body.classList.toggle('walking',!!travelling());onGuideChange();showSync();const nav=[['setup','✧','出发计划'],['plan','☷','我的行程'],['live','↗','旅途中']];$('#nav').innerHTML=nav.map(([v,i,l])=>`<button class="tab ${state.view===v?'active':''}" data-action="nav" data-view="${v}" aria-current="${state.view===v?'page':'false'}"><span class="navicon" aria-hidden="true">${i}</span>${l}</button>`).join('');$('#main').innerHTML=(storageMessage?`<div class="hint warn">${esc(storageMessage)}</div>`:'')+cityBar()+(state.view==='setup'?renderSetup():state.view==='plan'?renderPlan():renderLive());for(const el of document.querySelectorAll('.item-expand'))if(expanded.has(el.dataset.itemId))el.open=true;const overview=$('.overview-list');if(overview)overview.scrollTop=overviewScroll;$('#saveState').textContent=storageOK?'● 本机保存':'○ 暂未保存';}
 /* ==================== 6. 对话框、编辑 ==================== */
 /* ==================== 对话助手：本机意图识别与事务式修改 ==================== */
 function freshChat(){return {messages:[],undo:null,pending:null};}
@@ -979,7 +1166,7 @@ case'city-list':cityList();break;
 case'city-open':openCity(id);break;
 case'city-remove':removeCityPrompt(id);break;
 case'city-remove-ok':removeTravelCity(id);break;
-case'nav':navigate(b.dataset.view);break;case'to-setup':navigate('setup');break;case'to-plan':navigate('plan');break;case'to-live':navigate('live');break;case'chip':{const g=b.dataset.group,v=b.dataset.value;if(g==='prefs'){const p=state.profile.prefs;if(p.includes(v)){if(p.length===1){announce('至少保留一项偏好');return;}state.profile.prefs=p.filter(k=>k!==v);}else p.push(v);}else if(['energy','traffic'].includes(g)){state.status[g]=v;state.status.savedAt=Date.now();}else if(g==='hungry'){state.status.hungry=v==='yes';state.status.savedAt=Date.now();}else state.profile[g]=v;if(['energy','traffic','hungry'].includes(g)&&state.status.arrived&&state.trip?.confirmed&&state.view==='live'&&dayDate(state.activeDay)===dateParts(state.trip.city?.tz).date){replan('旅行者状态即时更新');}save();render();break;}case'generate':await generate();break;case'generate-confirm':closeModal(false);await generate(true);break;case'day':state.activeDay=+b.dataset.day;save();render();break;case'confirm':if(!state.trip.items.some(y=>y.included)){announce('至少选择一项活动');return;}state.trip.confirmed=true;state.view='live';save();render();window.scrollTo({top:0,behavior:'smooth'});announce('已确认，等待你抵达目的地');break;case'add':editModal('');break;case'edit':if(x)editModal(id);break;case'lock':if(x){x.locked=!x.locked;state.backup=null;save();render();announce(x.locked?'已锁定活动':'已解锁活动');}break;case'include':if(x){x.included=!x.included;if(!x.included)x.done=false;state.backup=null;save();render();}break;case'delete':if(x)modal('删除活动',`<p class="muted">确定删除「${esc(x.name)}」？</p><div class="grid2">${btn('close-modal','取消','light')}${btn('delete-confirm','删除','danger',`data-id="${esc(id)}"`)}</div>`);break;case'delete-confirm':if(x){state.trip.items=state.trip.items.filter(y=>y.id!==id);state.backup=null;save();closeModal();render();announce('活动已删除');}break;case'close-modal':closeModal();break;case'update-plan':await updatePlan();break;case'arrive':await arrivalCheck(true);break;case'adapt':closeModal(false);forgetGuide();replan('旅行者状态更新',true);save();render();break;
+case'nav':navigate(b.dataset.view);break;case'to-setup':navigate('setup');break;case'to-plan':navigate('plan');break;case'to-live':navigate('live');break;case'chip':{const g=b.dataset.group,v=b.dataset.value;if(g==='prefs'){const p=state.profile.prefs;if(p.includes(v)){if(p.length===1){announce('至少保留一项偏好');return;}state.profile.prefs=p.filter(k=>k!==v);}else p.push(v);}else if(['energy','traffic'].includes(g)){state.status[g]=v;state.status.savedAt=Date.now();}else if(g==='hungry'){state.status.hungry=v==='yes';state.status.savedAt=Date.now();}else state.profile[g]=v;if(['energy','traffic','hungry'].includes(g)&&state.status.arrived&&state.trip?.confirmed&&state.view==='live'&&dayDate(state.activeDay)===dateParts(state.trip.city?.tz).date){replan('旅行者状态即时更新');}save();render();break;}case'generate':await generate();break;case'generate-confirm':closeModal(false);await generate(true);break;case'day':state.activeDay=+b.dataset.day;save();render();{const detail=$('#dayDetail');if(b.closest('.overview-list')&&detail&&detail.getBoundingClientRect().top>window.innerHeight-220)detail.scrollIntoView({block:'start',behavior:'auto'});}break;case'confirm':if(!state.trip.items.some(y=>y.included)){announce('至少选择一项活动');return;}state.trip.confirmed=true;state.view='live';save();render();window.scrollTo({top:0,behavior:'smooth'});announce('已确认，等待你抵达目的地');break;case'add':editModal('');break;case'edit':if(x)editModal(id);break;case'lock':if(x){x.locked=!x.locked;state.backup=null;save();render();announce(x.locked?'已锁定活动':'已解锁活动');}break;case'include':if(x){x.included=!x.included;if(!x.included)x.done=false;state.backup=null;save();render();}break;case'delete':if(x)modal('删除活动',`<p class="muted">确定删除「${esc(x.name)}」？</p><div class="grid2">${btn('close-modal','取消','light')}${btn('delete-confirm','删除','danger',`data-id="${esc(id)}"`)}</div>`);break;case'delete-confirm':if(x){state.trip.items=state.trip.items.filter(y=>y.id!==id);state.backup=null;save();closeModal();render();announce('活动已删除');}break;case'close-modal':closeModal();break;case'update-plan':await updatePlan();break;case'arrive':await arrivalCheck(true);break;case'adapt':closeModal(false);forgetGuide();replan('旅行者状态更新',true);save();render();break;
 case'refresh-live':case'locate':case'fix':closeModal(false);await arrivalCheck(false,true);break;
 case'clear-location':closeModal(false);cancelBackground();forgetGuide();state.status.refreshLocation=false;converted.clear();state.status.position=null;state.data.route=null;state.data.weather=null;locationHint='已停止定位';save();render();backgroundRefresh('open');break;
 case'complete':goNext(x);break;case'drawer':showDrawer();break;case'feeling':feeling();break;
