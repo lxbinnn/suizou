@@ -53,6 +53,12 @@ body.walking{background:#f4f6ee;color:#153f34}
 .cities-bar button[data-action=city-open]{flex:1;min-width:87px;background:#e3efdb;border-color:#d6e6ce}
 .cities-bar button[data-action=city-new],.drawer-cities button[data-action=city-new]{background:#e1efdc;border-color:#d6e6ce;margin-left:auto}
 .cities-bar button span{font-size:12px;color:#63806f}
+.cities-manage{display:flex;align-items:center;gap:8px;margin:-4px 0 13px;flex-wrap:wrap}
+.cities-manage button{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:6px 11px;font-size:12px;font-weight:700;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:11px}
+.cities-manage button[data-action=reset-confirm]{margin-left:auto}
+.city-row-wrap{display:flex;align-items:stretch;gap:7px}
+.city-row-wrap .city-row{flex:1;min-width:0}
+.city-del{flex:0 0 46px;display:grid;place-items:center;background:#fff8f5;border:1px solid #f0d9d2;color:#a84b34;font-size:22px;line-height:1;font-weight:500}
 .drawer-cities{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 .drawer-cities button:first-child{flex:1}
 .city-list{display:grid;gap:9px;margin:4px 0 18px}
@@ -181,15 +187,17 @@ function cityBar(){
  if(!state.trip||travelling())return '';
  const active=activeElsewhere();
  const left=active?'<button data-action="city-open" data-id="'+esc(active.trip.id)+'">← 回到'+esc(active.trip.city.name)+'</button>':'';
- return '<div class="cities-bar">'+left+'<button data-action="city-list">'+(active?'全部城市':'城市行程')+' <span>'+allCities().length+'</span>⌄</button><button data-action="city-new">＋ 新增城市</button></div>';
+ return '<div class="cities-bar">'+left+'<button data-action="city-list">'+(active?'全部城市':'城市行程')+' <span>'+allCities().length+'</span>⌄</button><button data-action="city-new">＋ 新增城市</button></div>'+
+ '<div class="cities-manage"><button data-action="reset-confirm">重新开始</button></div>';
 }
 function cityList(){
  const rows=allCities().map(s=>{
   const t=s.trip,selected=s===state,done=t.items.filter(x=>x.included&&x.done).length;
   const label=s.status.arrived?'旅行中':s.status.visited?'已到访':t.confirmed?'待抵达':'待确认';
-  return '<button class="city-row '+(selected?'selected':'')+'" data-action="city-open" data-id="'+esc(t.id)+'"><span class="city-pin">'+glyph(s.status.arrived?'go':'pin',19)+'</span><span class="city-caption"><strong>'+esc(t.city.name)+'</strong><small>'+esc(cityRange(t))+(done?' · 已完成 '+done+' 项':'')+'</small></span><span class="city-stage">'+label+'</span>'+glyph('arrow',15)+'</button>';
+  const row='<button class="city-row '+(selected?'selected':'')+'" data-action="city-open" data-id="'+esc(t.id)+'"><span class="city-pin">'+glyph(s.status.arrived?'go':'pin',19)+'</span><span class="city-caption"><strong>'+esc(t.city.name)+'</strong><small>'+esc(cityRange(t))+(done?' · 已完成 '+done+' 项':'')+'</small></span><span class="city-stage">'+label+'</span>'+glyph('arrow',15)+'</button>';
+  return '<div class="city-row-wrap">'+row+'<button class="city-del" data-action="city-remove" data-id="'+esc(t.id)+'" aria-label="删除'+esc(t.city.name)+'的旅行计划" title="删除这座城市的计划">×</button></div>';
  }).join('');
- modal('城市行程','<div class="city-list">'+rows+'</div>'+btn('city-new','＋ 新增城市','primary block')+'<p class="tiny">点城市查看计划。只有点击「我已到达」才会切换旅行中的城市。</p>');
+ modal('城市行程','<div class="city-list">'+rows+'</div>'+btn('city-new','＋ 新增城市','primary block')+'<p class="tiny">点城市查看计划；点右侧 × 删除该城市的计划。只有点击「我已到达」才会切换旅行中的城市。</p>');
  $('#sheet').scrollTop=0;
 }
 function cityDateHint(){
@@ -262,17 +270,43 @@ async function createCity(form){
   if(cityOperation===token){cityOperation=0;busy=false;busyLabel='';render();}
  }
 }
-function removeCityPrompt(){
- const t=state.trip;if(!t||!state.otherCities?.length||state.status.arrived)return;
- confirmModal('删除这座城市的计划？','仅删除「'+t.city.name+'」'+cityRange(t)+'的行程和对话，其他城市会保留。','city-remove-ok');
+function deleteCityPrompt(id){
+ const target=allCities().find(row=>row.trip.id===id)||state;if(!target?.trip||busy||locating||chatSending)return;
+ const t=target.trip,isCurrent=target===state;
+ const what='「'+t.city.name+'」'+cityRange(t)+'的行程、对话和状态';
+ const others=allCities().filter(row=>row!==target);
+ const tail=!isCurrent?'确定删除'+what+'？其他城市不受影响。':others.length?'确定删除'+what+'？其他 '+others.length+' 个城市（'+others.map(row=>row.trip.city.name).join('、')+'）会保留，删除后切换到最近的一站。':'确定删除'+what+'？删除后回到出发计划页，已填的偏好会保留。';
+ confirmModal('删除旅行城市',tail+' 此操作无法撤销。','city-remove-ok','data-id="'+esc(t.id)+'"');
 }
-function removeViewedCity(){
- if(!state.otherCities?.length||state.status.arrived)return;
- const current=state.trip.id,target=activeElsewhere()||state.otherCities[0];
+function deleteCity(id){
+ const target=allCities().find(row=>row.trip.id===id);if(!target?.trip||busy)return;
+ if(target===state){deleteCurrentCity();return;}
+ const name=target.trip.city.name;
+ state.otherCities=(state.otherCities||[]).filter(row=>row!==target);
+ save();render();
+ if($('#overlay').classList.contains('open'))cityList();
+ announce('已删除「'+name+'」的旅行计划');
+}
+function deleteCurrentCity(){
+ const t=state.trip;if(!t||busy)return;
+ const name=t.city.name,rest=allCities().filter(row=>row!==state);
  stopPreviousCity();closeModal(false);
- const others=allCities().filter(s=>s.trip.id!==current&&s!==target).map(citySnapshot);
- state={...cityEntry(target),otherCities:others};state.view=state.status.arrived?'live':'plan';
- save();render();window.scrollTo(0,0);backgroundRefresh('open');announce('已删除该城市计划');
+ if(rest.length){
+  const target=rest.find(row=>row.status.arrived)||rest[0];
+  const others=rest.filter(row=>row!==target).map(citySnapshot);
+  state={...cityEntry(target),otherCities:others};state.view=state.status.arrived?'live':'plan';
+  save();render();window.scrollTo(0,0);backgroundRefresh('open');announce('已删除「'+name+'」的旅行计划，已切换到'+target.trip.city.name);
+ }else{
+  opToken++;cityOperation=0;
+  const keep={...state.profile,destination:''};
+  state={...fresh(),profile:{...defaultProfile(),...keep,prefs:[...keep.prefs]},view:'setup'};
+  delete state.profile.start;delete state.profile.end;
+  save();render();window.scrollTo(0,0);announce('已删除「'+name+'」的旅行计划');
+ }
+}
+function resetAll(){
+ stopPreviousCity();opToken++;cityOperation=0;busy=false;busyLabel='';storageMessage='';
+ state=fresh();save();closeModal(false);render();window.scrollTo(0,0);announce('已重新开始，回到出发计划');
 }
 
 function defaultProfile(){return {destination:'',date:dateParts().date,days:2,people:'独自',pace:'normal',budget:'mid',transport:'public',prefs:['food','sight'],note:'',online:true};}
@@ -902,8 +936,8 @@ function closeModal(call=true){const f=onModalClose;onModalClose=null;$('#sheet'
 function editModal(id){const x=state.trip.items.find(i=>i.id===id),isNew=!x;const item=x||{name:'',type:'custom',day:state.activeDay,time:'10:00',duration:60,note:'',included:true,locked:true,indoor:false,lat:null,lon:null};modal(isNew?'添加旅行活动':'编辑旅行活动',`<form id="editForm" data-id="${esc(id||'')}"><div class="field"><label for="eName">地点 / 活动名称</label><input id="eName" name="name" required maxlength="100" value="${esc(item.name)}" placeholder="例如：博物馆、火锅店"></div><div class="grid2"><div class="field"><label>日期</label><select name="day">${Array.from({length:state.trip.days},(_,i)=>`<option value="${i}" ${item.day===i?'selected':''}>第 ${i+1} 天 · ${shortDate(dayDate(i))}</option>`).join('')}</select></div><div class="field"><label>类型</label><select name="type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${item.type===k?'selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select></div></div><div class="grid2"><div class="field"><label>开始时间</label><input name="time" type="time" required value="${esc(item.time)}"></div><div class="field"><label>活动分钟数</label><input name="duration" type="number" required min="10" max="720" value="${item.duration}"></div></div><div class="field"><label>备注</label><textarea name="note" maxlength="250" placeholder="预订信息、要求、想吃的菜...">${esc(item.note)}</textarea></div><div class="row"><input type="checkbox" name="indoor" id="indoor" ${item.indoor?'checked':''}><label for="indoor">室内活动</label></div><div class="row"><input type="checkbox" name="locked" id="locked" ${item.locked||isNew?'checked':''}><label for="locked">锁定此安排，不让自动算法修改</label></div><div class="row" style="margin-bottom:12px"><input type="checkbox" name="included" id="included" ${item.included?'checked':''}><label for="included">纳入计划</label></div>${x?.postponed?'<div class="hint">保存后会取消此项的暂缓标记。</div>':''}<details class="details"><summary>手动坐标（可选）</summary><div class="grid2" style="margin-top:10px"><div class="field"><label>纬度</label><input name="lat" type="number" step="any" min="-90" max="90" value="${esc(item.lat??'')}"></div><div class="field"><label>经度</label><input name="lon" type="number" step="any" min="-180" max="180" value="${esc(item.lon??'')}"></div></div></details><button type="submit" class="btn primary block" style="margin-top:15px">保存活动</button></form>`);}
 function sortDay(day){const arr=items(day).sort((a,b)=>minutes(a.time)-minutes(b.time));arr.forEach((x,i)=>x.order=i);}
 function editSubmit(form){if(!state.trip)return;const f=new FormData(form),id=form.dataset.id,x=state.trip.items.find(z=>z.id===id),oldDay=x?.day??state.activeDay,name=String(f.get('name')||'').trim(),day=clamp(f.get('day'),0,state.trip.days-1),type=f.get('type'),time=f.get('time'),dur=clamp(f.get('duration'),10,720);if(!name||!/^\d\d:\d\d$/.test(time)){announce('请输入名称和时间');return;}const lat=f.get('lat'),lon=f.get('lon');let newCoord=lat!==''&&lon!==''&&coord({lat,lon});if((lat==='')!==(lon==='')){announce('请填写完整的经纬度，或全部留空');return;}if(x&&x.name!==name&&+lat===x.lat&&+lon===x.lon)newCoord=false;const y={...(x||{id:uid(),done:false}),manual:true,name,type:TYPES[type]?type:'custom',day,time,duration:dur,note:String(f.get('note')||'').trim(),indoor:f.has('indoor'),locked:f.has('locked'),included:f.has('included'),postponed:false,lat:newCoord?+lat:null,lon:newCoord?+lon:null,source:x&&x.name===name?x.source:'手动添加',search:name,placeId:x&&x.name===name?x.placeId:null,opening:x&&x.name===name?x.opening:'',mapSource:x&&x.name===name?x.mapSource:'',order:0};delete y.skipped;if(!y.included)y.done=false;if(x&&(x.name!==name||y.lat!==x.lat||y.lon!==x.lon)){delete y.system;delete y.openingAt;y.placeId=null;y.opening='';y.mapSource='';y.source='手动添加';}if(x)Object.assign(x,y);else state.trip.items.push(y);sortDay(day);if(oldDay!==day)sortDay(oldDay);state.activeDay=day;state.backup=null;save();closeModal();render();announce('活动已保存');}
-function confirmModal(title,msg,action){modal(title,`<p class="muted" style="font-size:14px">${esc(msg)}</p><div class="grid2">${btn('close-modal','取消','light')}${btn(action,'确认','primary')}</div>`);}
-function settingsModal(){modal('行程管理',`<p class="muted">行程保存在此浏览器。可以备份行程，或清除本机记录。</p>${btn('connection','国内数据服务','light block')}<div class="field">${btn('export','导出全部城市行程 JSON','secondary block')}</div><div class="field"><label for="importFile">导入备份（会替换全部城市）</label><input id="importFile" type="file" accept="application/json,.json"></div><div class="field">${btn('to-setup','修改旅行偏好','light block')}</div>${state.otherCities?.length&&!state.status.arrived?btn('city-remove','仅删除此城市计划','light block'):''}${btn('reset-confirm','清空全部城市行程','danger block')}`);}
+function confirmModal(title,msg,action,extra=''){modal(title,`<p class="muted" style="font-size:14px">${esc(msg)}</p><div class="grid2">${btn('close-modal','取消','light')}${btn(action,'确认','primary',extra)}</div>`);}
+function settingsModal(){modal('行程管理',`<p class="muted">行程保存在此浏览器。可以备份行程，或清除本机记录。</p>${btn('connection','国内数据服务','light block')}<div class="field">${btn('export','导出全部城市行程 JSON','secondary block')}</div><div class="field"><label for="importFile">导入备份（会替换全部城市）</label><input id="importFile" type="file" accept="application/json,.json"></div><div class="field">${btn('to-setup','修改旅行偏好','light block')}</div>${state.trip?btn('city-remove','删除当前城市计划','light block'):''}${btn('reset-confirm','重新开始（清空全部城市）','danger block')}`);}
 /* ==================== 7. 事件处理、运行流程 ==================== */
 async function generate(force=false){if(busy)return;const p=state.profile;if(!p.destination.trim()){announce('请先填写目的地城市');$('#destination')?.focus();return;}if(!/^\d{4}-\d{2}-\d{2}$/.test(p.date)||!Number.isFinite(Date.parse(p.date))){announce('请选择有效日期');return;}if(state.trip&&!force){confirmModal('重新生成行程？','仅替换当前查看的城市计划和完成记录，其他城市不变。想保留现有行程请使用「新增城市」。','generate-confirm');return;}const token=++opToken;setBusy(true,'正在确认目的地…');try{const city=await resolveCity(p.destination,p.online);if(token!==opToken)return;state.trip={id:uid(),city,startDate:p.date,days:clamp(p.days,1,10),items:[],confirmed:false,createdAt:Date.now()};state.status={...fresh().status};state.chat=freshChat();state.data={weather:null,places:null,route:null};state.activeDay=0;state.backup=null;setBusy(true,'正在获取天气和地点…');await refreshData({places:true});if(token!==opToken)return;generateItinerary();state.view='plan';save();announce('初步计划已生成');}catch(e){if(state.trip){generateItinerary();state.view='plan';save();announce('联网失败，已生成离线方案');}else announce('暂时无法生成，请重试');}finally{if(token===opToken){setBusy(false);window.scrollTo({top:0,behavior:'smooth'});}}}
 
@@ -919,15 +953,15 @@ case'city-cancel':stopCityGeneration();break;
 case'city-pref':toggleCityPref(b);break;
 case'city-list':cityList();break;
 case'city-open':openCity(id);break;
-case'city-remove':removeCityPrompt();break;
-case'city-remove-ok':removeViewedCity();break;
+case'city-remove':deleteCityPrompt(id||state.trip?.id);break;
+case'city-remove-ok':deleteCity(id||state.trip?.id);break;
 case'nav':navigate(b.dataset.view);break;case'to-setup':navigate('setup');break;case'to-plan':navigate('plan');break;case'to-live':navigate('live');break;case'chip':{const g=b.dataset.group,v=b.dataset.value;if(g==='prefs'){const p=state.profile.prefs;if(p.includes(v)){if(p.length===1){announce('至少保留一项偏好');return;}state.profile.prefs=p.filter(k=>k!==v);}else p.push(v);}else if(['energy','traffic'].includes(g)){state.status[g]=v;state.status.savedAt=Date.now();}else if(g==='hungry'){state.status.hungry=v==='yes';state.status.savedAt=Date.now();}else state.profile[g]=v;if(['energy','traffic','hungry'].includes(g)&&state.status.arrived&&state.trip?.confirmed&&state.view==='live'&&dayDate(state.activeDay)===dateParts(state.trip.city?.tz).date){replan('旅行者状态即时更新');}save();render();break;}case'generate':await generate();break;case'generate-confirm':closeModal(false);await generate(true);break;case'day':state.activeDay=+b.dataset.day;save();render();break;case'confirm':if(!state.trip.items.some(y=>y.included)){announce('至少选择一项活动');return;}state.trip.confirmed=true;state.view='live';save();render();window.scrollTo({top:0,behavior:'smooth'});announce('已确认，等待你抵达目的地');break;case'add':editModal('');break;case'edit':if(x)editModal(id);break;case'lock':if(x){x.locked=!x.locked;state.backup=null;save();render();announce(x.locked?'已锁定活动':'已解锁活动');}break;case'include':if(x){x.included=!x.included;if(!x.included)x.done=false;state.backup=null;save();render();}break;case'delete':if(x)modal('删除活动',`<p class="muted">确定删除「${esc(x.name)}」？</p><div class="grid2">${btn('close-modal','取消','light')}${btn('delete-confirm','删除','danger',`data-id="${esc(id)}"`)}</div>`);break;case'delete-confirm':if(x){state.trip.items=state.trip.items.filter(y=>y.id!==id);state.backup=null;save();closeModal();render();announce('活动已删除');}break;case'close-modal':closeModal();break;case'update-plan':await updatePlan();break;case'arrive':await arrivalCheck(true);break;case'adapt':closeModal(false);forgetGuide();replan('旅行者状态更新',true);save();render();break;
 case'refresh-live':case'locate':case'fix':closeModal(false);await arrivalCheck(false,true);break;
 case'clear-location':closeModal(false);cancelBackground();forgetGuide();state.status.refreshLocation=false;converted.clear();state.status.position=null;state.data.route=null;state.data.weather=null;locationHint='已停止定位';save();render();backgroundRefresh('open');break;
 case'complete':goNext(x);break;case'drawer':showDrawer();break;case'feeling':feeling();break;
 case'evidence':showEvidence();break;case'connection':connectionModal();break;
 case'disconnect':sessionMapKey='';forgetGuide();closeModal();render();break;
-case'switch-stop':switchStop();break;case'alternate':skipNext(id);break;case'skip':skipNext();break;case'undo':closeModal(false);forgetGuide();if(state.backup){const z=state.backup;state.trip.items=state.trip.items.filter(y=>y.day!==z.day).concat(z.items);state.revision=z.revision;state.backup=null;save();render();announce('已撤销最近一次调整');}break;case'chat-open':openChat();break;case'chat-quick':await sendChat(b.dataset.text);break;case'settings':settingsModal();break;case'export':downloadBackup();break;case'reset-confirm':confirmModal('清空本机所有城市行程？','所有城市的行程、对话、状态和缓存都将清除，无法撤销。','reset');break;case'reset':sessionMapKey='';converted.clear();forgetGuide();cancelBackground();state=fresh();save();closeModal(false);render();announce('已清空本机行程');break;}});
+case'switch-stop':switchStop();break;case'alternate':skipNext(id);break;case'skip':skipNext();break;case'undo':closeModal(false);forgetGuide();if(state.backup){const z=state.backup;state.trip.items=state.trip.items.filter(y=>y.day!==z.day).concat(z.items);state.revision=z.revision;state.backup=null;save();render();announce('已撤销最近一次调整');}break;case'chat-open':openChat();break;case'chat-quick':await sendChat(b.dataset.text);break;case'settings':settingsModal();break;case'export':downloadBackup();break;case'reset-confirm':confirmModal('重新开始？','将清空本机全部城市的行程、对话和状态，回到「出发计划」第一页，无法撤销。','reset');break;case'reset':resetAll();break;}});
 document.addEventListener('input',e=>{const el=e.target,g=el.dataset.field;if(!g||el.type==='checkbox'||el.tagName==='SELECT')return;if(g==='statusNote'){state.status.note=el.value;}else if(Object.hasOwn(state.profile,g)){state.profile[g]=el.value;}save();});
 document.addEventListener('change',async e=>{const el=e.target;if(el.closest('#cityForm')){cityDateHint();return;}if(el.id==='importFile'){const file=el.files?.[0];if(!file)return;if(file.size>12e6){announce('备份文件过大');return;}try{const v=JSON.parse(await file.text());if(!validImport(v)||(v.otherCities!=null&&(!Array.isArray(v.otherCities)||!v.otherCities.every(c=>validImport(c)&&c.trip&&typeof c.trip.startDate==='string'))))throw Error('invalid');if(!window.confirm('确认导入备份并替换本机所有城市的行程？'))return;cancelBackground();state={...fresh(),...v,profile:{...defaultProfile(),...v.profile},status:{...fresh().status,...v.status},data:{...fresh().data,...v.data}};delete state.profile.start;delete state.profile.end;restoreCities(true);state.status.refreshLocation=false;state.view=state.trip?'plan':'setup';state.activeDay=clamp(state.activeDay,0,(state.trip?.days||1)-1);save();closeModal();render();announce('已导入备份');backgroundRefresh('open');}catch{announce('备份不是有效的随走行程文件');}return;}if(el.dataset.itemCheck){if(busy){render();return;}const x=state.trip?.items.find(y=>y.id===el.dataset.itemCheck);if(x){if(state.trip.confirmed)x.done=el.checked;else x.included=el.checked;state.backup=null;save();render();}return;}const g=el.dataset.field;if(!g)return;if(g==='delay'){state.status.delay=+el.value;if(el.closest('#feelings')){save();return;}state.status.savedAt=Date.now();if(state.status.arrived&&state.trip?.confirmed&&dayDate(state.activeDay)===dateParts(state.trip.city?.tz).date){replan('交通延误即时更新');render();}} else if(g==='online'){state.profile.online=el.checked;cancelBackground();if(el.checked)backgroundRefresh('open');}else if(g==='days'){state.profile.days=+el.value;}else if(g==='statusNote'){state.status.note=el.value;}else if(Object.hasOwn(state.profile,g)){state.profile[g]=el.value;}save();});
 document.addEventListener('submit',e=>{if(e.target.id==='cityForm'){e.preventDefault();createCity(e.target);return;}if(e.target.id==='cnKeyForm'){e.preventDefault();const v=$('#cnKey').value.trim();if(!/^[A-Za-z0-9_-]{8,80}$/.test(v)){announce('请检查高德 Web 服务 Key');return;}sessionMapKey=v;$('#cnKey').value='';forgetGuide();closeModal(false);render();if(state.trip)backgroundRefresh('open');return;}if(e.target.id==='editForm'){e.preventDefault();editSubmit(e.target);}else if(e.target.id==='chatForm'){e.preventDefault();const input=$('#chatText');if(input?.value.trim()){const t=input.value;input.value='';sendChat(t);}}});$('#overlay').addEventListener('click',e=>{if(e.target===$('#overlay'))closeModal();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#overlay').classList.contains('open'))closeModal();else if(e.target.id==='chatText'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#chatForm')?.requestSubmit();}});
