@@ -578,6 +578,26 @@ let guest={ready:false,aiConfigured:false,aiRemaining:0,mapRemaining:0,aiLimit:5
 const GUEST_CONSENT_KEY='suizou-guest-ai-consent-v1';
 let guestConsent=false;try{guestConsent=localStorage.getItem(GUEST_CONSENT_KEY)==='yes';}catch{}
 const privateCloud=()=>!!(cloudProxy.url&&cloudProxy.code);
+let privateAI={ref:null,kind:'unknown',at:0},privateCheck=null,connectionFromAI=false;
+function privateAIKind(){return privateAI.ref===cloudProxy?privateAI.kind:'unknown';}
+function setPrivateAI(kind,ref=cloudProxy){if(ref!==cloudProxy)return;privateAI={ref,kind,at:Date.now()};updateGuestUI();}
+function privateAIError(status){return status===401||status===403?'auth':status===429?'limit':status===503?'unavailable':'network';}
+async function checkPrivateAI(force=false){
+ if(!privateCloud()||!state.profile.online||navigator.onLine===false)return;
+ const ref=cloudProxy;
+ if(privateCheck?.ref===ref)return privateCheck.promise;
+ if(!force&&privateAI.ref===ref&&Date.now()-privateAI.at<60000)return;
+ setPrivateAI('checking',ref);
+ const promise=(async()=>{
+  try{const j=await proxyJSON(ref.url,ref.code,{op:'check'},6500);
+   if(j?.ok!==true||j.service!=='suizou-private-test')throw Error('invalid');
+   setPrivateAI(j.aiConfigured?'configured':'missing',ref);
+  }catch(e){setPrivateAI(privateAIError(e?.status),ref);}
+ })();
+ privateCheck={ref,promise};
+ try{await promise;}finally{if(privateCheck?.promise===promise)privateCheck=null;}
+}
+
 const guestActive=()=>!!(guestOrigin&&!privateCloud());
 const aiConsentGiven=()=>guestActive()?guestConsent:!!state.profile.aiConsent;
 function setAIConsent(allow){if(guestActive()){guestConsent=allow;try{localStorage.setItem(GUEST_CONSENT_KEY,allow?'yes':'no');}catch{}}else state.profile.aiConsent=allow;}
@@ -613,6 +633,7 @@ function cnURL(base,params){const u=new URL(base);for(const [k,v] of Object.entr
 async function proxyJSON(url,code,payload,ms=4500){
  const isGuest=!(url&&code)&&guestActive()&&guest.ready;
  const target=isGuest?guestOrigin:url;
+ const observedPrivate=!isGuest&&url===cloudProxy.url&&code===cloudProxy.code?cloudProxy:null;
  if(!target||(!isGuest&&!code))throw Error('服务未连接');
  const controller=new AbortController(),t=setTimeout(()=>controller.abort(),ms);
  try{
@@ -620,9 +641,9 @@ async function proxyJSON(url,code,payload,ms=4500){
   if(!isGuest)headers.Authorization='Bearer '+code;
   const r=await fetch(target+'/amap',{method:'POST',signal:controller.signal,credentials:isGuest?'same-origin':'omit',headers,body:JSON.stringify(payload),cache:'no-store'});
   if(isGuest){const a=r.headers.get('X-Suzou-AI-Remaining'),m=r.headers.get('X-Suzou-Map-Remaining');applyGuestQuota(r.headers.get('X-Suzou-Quota-Date'),a===null?null:Number(a),m===null?null:Number(m));if(r.status===401||r.status===403||r.status===503){guest.ready=false;}updateGuestUI();}
-  if(!r.ok){const e=Error('云端查询失败 '+r.status);e.status=r.status;throw e;}
-  const j=await r.json();if(!j||typeof j!=='object')throw Error('无效数据');return j;
- }finally{clearTimeout(t);}
+  if(!r.ok){if(observedPrivate&&payload.op==='chat')setPrivateAI(privateAIError(r.status),observedPrivate);const e=Error('云端查询失败 '+r.status);e.status=r.status;throw e;}
+  const j=await r.json();if(!j||typeof j!=='object')throw Error('无效数据');if(observedPrivate&&payload.op==='chat'&&j.ok===true)setPrivateAI('working',observedPrivate);return j;
+ }catch(e){if(observedPrivate&&payload.op==='chat'&&!e?.status)setPrivateAI('network',observedPrivate);throw e;}finally{clearTimeout(t);}
 }
 async function amap(path,params,ms=4500){
  if(!state.profile.online||!hasMapService()||!navigator.onLine)throw Error('未连接高德服务');
@@ -747,7 +768,7 @@ async function cnRoute(origin,item,city,mode){
 function fetchDriving(origin,item,city){return cnRoute(origin,item,city,'car');}
 function connectionModal(){
  const connected=cloudProxy.url&&cloudProxy.code;
- const publicHosted=!!cloudProxy.url&&cloudProxy.url===location.origin;const cloudStatus=guestActive()?'网站自动连接，无需填写 API Key。以下仅用于个人或邀请测试。':publicHosted?'网站服务：填写你自己的访客邀请凭证，无需申请 API Key。下次自动记住。':connected?'已验证并记住个人云服务访问设置。实际数据以最新查询结果为准。':'公开体验默认无个人 Key。仅项目所有者可连接自己的测试后端。';
+ const publicHosted=!!cloudProxy.url&&cloudProxy.url===location.origin;const cloudStatus=guestActive()?'网站自动连接，无需填写 API Key。以下仅用于个人或邀请测试。':publicHosted?'网站服务：填写你自己的访客邀请凭证，无需申请 API Key。下次自动记住。':connected?'已验证并记住个人云服务访问设置。实际数据以最新查询结果为准。':'这台手机还没有连接在线服务。个人测试请填写腾讯云函数地址和个人访问码，不是 DeepSeek API Key。保存一次后，此浏览器会记住。';
  modal('国内数据服务','<p class="hint">'+esc(cloudStatus)+'</p><form id="proxyForm"><label class="label" for="proxyUrl">腾讯云函数地址</label><input id="proxyUrl" type="url" autocomplete="off" maxlength="150" placeholder="https://…tencentscf.com" value="'+esc(cloudProxy.url)+'" required><label class="label" for="proxyCode">邀请凭证 / 个人测试访问码</label><input id="proxyCode" type="password" autocomplete="off" maxlength="128" placeholder="'+(connected?'已记住，留空使用原访问码':'首次填写一次')+'"><p class="tiny">访问码仅保存于本机浏览器，非高德 Key。位置查询只在你授权定位后发送至云函数及高德；请勿把访问码分享给他人。个人测试凭证仅供所有者，公开邀请模式使用各自独立凭证。不要把私人访问码分享给他人。</p><button class="btn primary block" type="submit">验证并记住</button></form>'+(connected?btn('disconnect-proxy','清除本机云服务访问码','light block'):'')+'<details><summary>临时直连高德（备用）</summary><form id="cnKeyForm"><label class="label" for="cnKey">个人试用 · 高德 Web 服务 Key</label><input id="cnKey" type="password" autocomplete="off" maxlength="80" placeholder="仅本次打开有效"><p class="tiny">高德密钥只用于直接请求高德，不保存。请勿写入公开文件。</p><button class="btn light block" type="submit">本次临时连接</button></form>'+(sessionMapKey?btn('disconnect','清除本次密钥','light block'):'')+'</details>');
 }
 async function connectPrivateProxy(form){
@@ -755,8 +776,8 @@ async function connectPrivateProxy(form){
  const code=form.querySelector('#proxyCode').value.trim()||(url===cloudProxy.url?cloudProxy.code:'');
  if(!url||!/^[A-Za-z0-9_-]{24,128}$/.test(code)){announce('请检查腾讯云地址和个人测试访问码');return;}
  const b=form.querySelector('button[type=submit]');b.disabled=true;b.textContent='正在验证…';
- try{const j=await proxyJSON(url,code,{op:'check'},7000);if(j.ok!==true||j.service!=='suizou-private-test')throw Error('invalid');cloudProxy={url,code};sessionMapKey='';let persisted=true;try{localStorage.setItem(PROXY_KEY,JSON.stringify(cloudProxy));}catch{persisted=false;}form.querySelector('#proxyCode').value='';forgetGuide();closeModal(false);render();announce(persisted?'云服务已连接，下次打开自动使用':'已连接，但浏览器无法记住访问码');if(state.trip)backgroundRefresh('open');}
- catch{announce('连接失败，请核对地址、访问码和云服务状态');b.disabled=false;b.textContent='验证并记住';}
+ try{const j=await proxyJSON(url,code,{op:'check'},7000);if(j.ok!==true||j.service!=='suizou-private-test')throw Error('invalid');cloudProxy={url,code};sessionMapKey='';privateAI={ref:cloudProxy,kind:j.aiConfigured?'configured':'missing',at:Date.now()};let persisted=true;try{localStorage.setItem(PROXY_KEY,JSON.stringify(cloudProxy));}catch{persisted=false;}form.querySelector('#proxyCode').value='';forgetGuide();closeModal(false);render();announce(persisted?'云服务已连接，下次打开自动使用':'已连接，但浏览器无法记住访问码');if(state.trip)backgroundRefresh('open');if(connectionFromAI){connectionFromAI=false;aiSettings();}}
+ catch(e){announce(e?.status===401?'访问码不正确，请核对个人测试访问码':e?.status===503?'后台暂不可用或已到期，请检查云函数': '连接失败，请核对地址、访问码和网络');b.disabled=false;b.textContent='验证并记住';}
 }
 
 
@@ -899,7 +920,7 @@ function planTools(){
 function itemCard(x,prev=null){
  const type=TYPES[x.type]||TYPES.custom,dist=distance(prev,x),gap=prev&&coord(prev)&&coord(x)?travelTime(prev,x,state.profile.transport,state.status.arrived?state.status.traffic:'unknown'):null;
  const isDone=x.done&&state.trip.confirmed;
- const flags=[protectedGoal(x)?'目标优先':'',x.locked?'已锁定':'',x.postponed?'暂缓':'',!x.included?'未纳入':'',x.source==='待选地点'?'待选地点':'',isDone?'已完成':''].filter(Boolean);
+ const flags=[protectedGoal(x)?'目标优先':'',x.locked?'已锁定':'',x.postponed?'暂缓':'',!x.included?'未纳入':'',x.source==='待选地点'?'待选地点':/未核实|待核实/.test(x.source||'')?'地点待核实':'',isDone?'已完成':''].filter(Boolean);
  return `<article class="route-card ${isDone?'done':''} ${!x.included||x.postponed?'disabled-item':''}"><label class="check"><input type="checkbox" aria-label="${state.trip.confirmed?'完成':'纳入'} ${esc(x.name)}" data-item-check="${esc(x.id)}" ${(state.trip.confirmed?x.done:x.included)?'checked':''} ${state.trip.confirmed&&!x.included?'disabled':''}></label><details class="item-expand" data-item-id="${esc(x.id)}"><summary class="route-summary"><span class="time">${esc(x.time)}</span><span class="route-name"><strong>${esc(x.name)}</strong><small>${type[0]} ${type[1]} · ${x.duration} 分钟${flags.length?' · '+flags.join(' · '):''}</small></span><span class="route-chevron" aria-hidden="true">⌄</span></summary><div class="route-detail"><p>${esc(x.source||'手动添加')}${x.indoor?' · 室内':''}${gap!==null?` · 距前一站约 ${dist.toFixed(1)} km / ${gap} 分（估算）`:''}</p>${safeSource(x.mapSource)?`<p><a class="source-link" target="_blank" rel="noopener noreferrer" href="${esc(safeSource(x.mapSource))}">查看地点来源 ↗</a></p>`:''}${x.note?`<p>${esc(x.note)}</p>`:''}${x.opening?`<p>地图营业时间标签：${esc(x.opening)}（出发前核实）</p>`:''}${x.originalName?`<p>原活动：${esc(x.originalName)}</p>`:''}<div class="actions">${x.included&&!x.postponed?`<a class="icon-btn link-button" href="${esc(mapLink(x,state.trip.confirmed?'route':'search'))}" target="_blank" rel="noopener noreferrer">高德地图 ↗</a>`:''}<button class="icon-btn" data-action="edit" data-id="${esc(x.id)}">编辑</button><button class="icon-btn" data-action="lock" data-id="${esc(x.id)}">${x.locked?'解锁':'锁定'}</button>${state.trip.confirmed?`<button class="icon-btn" data-action="include" data-id="${esc(x.id)}">${x.included?'移出':'纳入'}</button>`:''}<button class="icon-btn" data-action="delete" data-id="${esc(x.id)}" aria-label="删除 ${esc(x.name)}">删除</button></div></div></details></article>`;
 }
 
@@ -1163,10 +1184,10 @@ function freshChat(){return {messages:[],undo:null,pending:null};}
 function chatState(){if(!state.chat||!Array.isArray(state.chat.messages))state.chat=freshChat();return state.chat;}
 function chatSnapshot(){return clone({items:state.trip.items,profile:state.profile,status:{...state.status,position:null},activeDay:state.activeDay,revision:state.revision});}
 function chatFingerprint(){return JSON.stringify({items:state.trip.items,profile:state.profile,status:{...state.status,position:null}});}
-function chatWelcome(){return '你好！直接告诉我你想怎么改。我会修改行程，不动已完成或锁定的活动。比如「我饿了」「明天多安排美食」「把第一项改到下午3点」「不去鼓浪屿」。';}
+function chatWelcome(){return '直接告诉我你想去哪、想吃什么，或者现在的状态。我会尽量改好行程，保留旅行目标和已完成或锁定的活动。比如「我要去厦门工学院」或「我累了，少走一点」。';}
 function chatLauncher(){return `<button type="button" class="chat-launch" data-action="chat-open"><span class="chat-orb">✦</span><span><strong>和随走聊聊</strong><small>说一句，就能调整旅行计划</small></span><span class="chat-arrow">→</span></button>`;}
-function chatBody(){const c=chatState(),messages=c.messages.length?c.messages:[{role:'assistant',text:chatWelcome()}];return `<div class="chat-info"><span class="chat-dot"></span> 第 ${state.activeDay+1} 天 · ${aiModeStatus()} <button type="button" class="mini-link" data-action="ai-settings">${!aiConsentGiven()&&(privateCloud()||guest.ready&&guest.aiConfigured)?'启用 AI':'设置'}</button></div><div class="chat-log" id="chatLog" role="log" aria-live="polite">${messages.map(m=>`<div class="chat-message ${m.role==='user'?'user':'assistant'}">${m.role==='user'?'':'<span class="chat-avatar">✦</span>'}<div class="chat-bubble">${esc(String(m.text||''))}</div></div>`).join('')}</div><div class="chat-quick">${['优先完成目标','我饿了','我有点累，少走路','下雨了，改室内','撤销刚才的修改'].map(q=>`<button type="button" data-action="chat-quick" data-text="${esc(q)}">${esc(q)}</button>`).join('')}</div><form id="chatForm" class="chat-form"><label class="sr-only" for="chatText">告诉我你想怎么改</label><textarea id="chatText" name="text" rows="2" maxlength="400" placeholder="例如：把第一项换成博物馆…"></textarea><button type="submit" class="chat-send" aria-label="发送">发送 ↑</button></form><div class="chat-footer">简单指令不消耗在线额度。行程变更以旅行目标为优先。</div>`;}
-function openChat(){if(!state.trip)return;const c=chatState();if(!c.messages.length)c.messages.push({role:'assistant',text:chatWelcome()});save();modal('随走 · 行程对话',chatBody());$('#sheet').classList.add('chat-sheet');$('#overlay').classList.add('chat-opened');scrollChat();connectGuest();}
+function chatBody(){const c=chatState(),messages=c.messages.length?c.messages:[{role:'assistant',text:chatWelcome()}];return `<div class="chat-info">${chatInfoHTML()}</div><div class="chat-log" id="chatLog" role="log" aria-live="polite">${messages.map(m=>`<div class="chat-message ${m.role==='user'?'user':'assistant'}">${m.role==='user'?'':'<span class="chat-avatar">✦</span>'}<div class="chat-bubble">${esc(String(m.text||''))}</div></div>`).join('')}</div><div class="chat-quick">${['优先完成目标','我饿了','我有点累，少走路','下雨了，改室内','撤销刚才的修改'].map(q=>`<button type="button" data-action="chat-quick" data-text="${esc(q)}">${esc(q)}</button>`).join('')}</div><form id="chatForm" class="chat-form"><label class="sr-only" for="chatText">告诉我你想怎么改</label><textarea id="chatText" name="text" rows="2" maxlength="400" placeholder="直接说：我要去厦门工学院…"></textarea><button type="submit" class="chat-send" aria-label="发送">发送 ↑</button></form><div class="chat-footer">简单指令不消耗在线额度。行程变更以旅行目标为优先。</div>`;}
+function openChat(){if(!state.trip)return;const c=chatState();if(!c.messages.length)c.messages.push({role:'assistant',text:chatWelcome()});save();modal('随走 · 行程对话',chatBody());$('#sheet').classList.add('chat-sheet');$('#overlay').classList.add('chat-opened');scrollChat();connectGuest();checkPrivateAI();}
 function scrollChat(){const log=$('#chatLog');if(log)log.scrollTop=log.scrollHeight;}
 function refreshChat(){if(!$('#chatForm'))return;const log=$('#chatLog');if(log){log.innerHTML=chatState().messages.map(m=>`<div class="chat-message ${m.role==='user'?'user':'assistant'}">${m.role==='user'?'':'<span class="chat-avatar">✦</span>'}<div class="chat-bubble">${esc(String(m.text||''))}</div></div>`).join('')+(chatSending?'<div class="chat-message assistant"><span class="chat-avatar">✦</span><div class="chat-bubble">正在处理，必要时查询真实地点…</div></div>':'');scrollChat();}const info=$('.chat-info');if(info)info.innerHTML=chatInfoHTML();const send=$('.chat-send');if(send){send.disabled=chatSending;send.textContent=chatSending?'处理中…':'发送 ↑';}document.querySelectorAll('.chat-quick button').forEach(b=>b.disabled=chatSending);}
 function chatNumber(s){const dict={'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12};if(/^\d+$/.test(s))return +s;return dict[s]??NaN;}
@@ -1246,7 +1267,7 @@ async function chatIntent(text){
   if(hungry||notHungry)state.status.hungry=hungry&&!notHungry;if(energy)state.status.energy=energy;if(traffic)state.status.traffic=traffic;if(transport)state.profile.transport=transport;if(delay!==null)state.status.delay=delay;state.status.savedAt=Date.now();state.activeDay=d;
   const r=chatReflow(d,pending,{indoor,energy:energy||state.status.energy,hungry:hungry||state.status.hungry,delay:delay||0});state.revision={day:d,at:Date.now(),reason:'聊天调整',notes:[`已重新安排 ${r.changed} 项${r.skipped?'，暂缓 '+r.skipped+' 项':''}；完成和锁定活动保持不变。`]};return `收到，已按你的情况重新安排 ${r.changed} 项${r.skipped?'，暂缓 '+r.skipped+' 项':''}。${indoor?'优先真实室内地点；不确定的活动已暂缓。':''}\n`+chatSummary(d);
  }
- return '我还没理解这句话的具体修改目标，没有改动计划。可以说「删除第一项」「把第一项移到明天」「添加博物馆」「今天多安排美食」「我饿了」「下雨了，改室内」。';
+ return '这句涉及我暂时无法判断的安排，我没有改动行程。'+(aiEnabled()?'可以再告诉我你想去哪、什么时间或要改哪一项。':'如果需要理解更复杂的要求，请点上方「'+aiActionLabel()+'」启用或检查 DeepSeek 在线 AI。');
 }
 let chatSending=false;
 async function sendChat(text){const t=String(text||'').trim().slice(0,400);if(!t||!state.trip||chatSending||busy)return;const c=chatState(),before=chatSnapshot(),finger=chatFingerprint(),undo=/^(?:撤销|取消刚才|恢复刚才|恢复上一步)/.test(t);chatSending=true;c.messages.push({role:'user',text:t});save();refreshChat();try{const answer=await chatIntent(t);if(!undo&&finger!==chatFingerprint()){c.undo={before,after:chatFingerprint()};state.backup=null;if(!state.revision||state.revision.reason!=='聊天调整')state.revision={day:state.activeDay,at:Date.now(),reason:'聊天调整',notes:['已按对话更新行程；可在对话中说「撤销刚才的修改」。']};}c.messages.push({role:'assistant',text:answer});}catch{state.trip.items=before.items;state.profile=before.profile;state.status={...before.status,position:state.status.position};state.activeDay=before.activeDay;state.revision=before.revision;c.messages.push({role:'assistant',text:'这次修改没有完成，已保留原计划。请换一种说法再试。'});}finally{chatSending=false;c.messages=c.messages.slice(-60);save();render();refreshChat();}}
@@ -1279,8 +1300,8 @@ case'nav':navigate(b.dataset.view);break;case'to-setup':navigate('setup');break;
 case'refresh-live':case'locate':case'fix':closeModal(false);await arrivalCheck(false,true);break;
 case'clear-location':closeModal(false);cancelBackground();forgetGuide();state.status.refreshLocation=false;converted.clear();state.status.position=null;state.data.route=null;state.data.weather=null;locationHint='已停止定位';save();render();backgroundRefresh('open');break;
 case'complete':goNext(x);break;case'drawer':showDrawer();break;case'feeling':feeling();break;
-case'evidence':showEvidence();break;case'connection':connectionModal();break;
-case'disconnect':sessionMapKey='';forgetGuide();closeModal();render();break;case'disconnect-proxy':cloudProxy={url:validProxyAddress(mapService),code:''};try{localStorage.removeItem(PROXY_KEY);}catch{}forgetGuide();closeModal();render();announce('已清除本机云服务访问码');break;
+case'evidence':showEvidence();break;case'connection':connectionFromAI=false;connectionModal();break;
+case'disconnect':sessionMapKey='';forgetGuide();closeModal();render();break;case'disconnect-proxy':privateAI={ref:null,kind:'unknown',at:0};cloudProxy={url:validProxyAddress(mapService),code:''};try{localStorage.removeItem(PROXY_KEY);}catch{}forgetGuide();closeModal();render();announce('已清除本机云服务访问码');break;
 case'switch-stop':switchStop();break;case'alternate':skipNext(id);break;case'skip':skipNext();break;case'undo':closeModal(false);forgetGuide();if(state.backup){const z=state.backup;state.trip.items=state.trip.items.filter(y=>y.day!==z.day).concat(z.items);state.revision=z.revision;state.backup=null;save();render();announce('已撤销最近一次调整');}break;case'chat-open':openChat();break;case'chat-quick':await sendChat(b.dataset.text);break;case'settings':settingsModal();break;case'export':downloadBackup();break;case'reset-confirm':restartTravelPrompt();break;case'reset':restartTravel();break;}});
 document.addEventListener('input',e=>{const el=e.target,g=el.dataset.field;if(!g||el.type==='checkbox'||el.tagName==='SELECT')return;if(g==='statusNote'){state.status.note=el.value;}else if(Object.hasOwn(state.profile,g)){state.profile[g]=el.value;}save();});
 document.addEventListener('change',async e=>{const el=e.target;if(el.closest('#cityForm')){cityDateHint();return;}if(el.id==='importFile'){const file=el.files?.[0];if(!file)return;if(file.size>12e6){announce('备份文件过大');return;}try{const v=JSON.parse(await file.text());if(!validImport(v)||(v.otherCities!=null&&(!Array.isArray(v.otherCities)||!v.otherCities.every(c=>validImport(c)&&c.trip&&typeof c.trip.startDate==='string'))))throw Error('invalid');if(!window.confirm('确认导入备份并替换本机所有城市的行程？'))return;cancelBackground();state={...fresh(),...v,profile:{...defaultProfile(),...v.profile},status:{...fresh().status,...v.status},data:{...fresh().data,...v.data}};delete state.profile.start;delete state.profile.end;restoreCities(true);state.status.refreshLocation=false;state.view=state.trip?'plan':'setup';state.activeDay=clamp(state.activeDay,0,(state.trip?.days||1)-1);save();closeModal();render();announce('已导入备份');backgroundRefresh('open');}catch{announce('备份不是有效的随走行程文件');}return;}if(el.dataset.itemCheck){if(busy){render();return;}const x=state.trip?.items.find(y=>y.id===el.dataset.itemCheck);if(x){if(state.trip.confirmed)x.done=el.checked;else x.included=el.checked;state.backup=null;save();render();}return;}const g=el.dataset.field;if(!g)return;if(g==='delay'){state.status.delay=+el.value;if(el.closest('#feelings')){save();return;}state.status.savedAt=Date.now();if(state.status.arrived&&state.trip?.confirmed&&dayDate(state.activeDay)===dateParts(state.trip.city?.tz).date){replan('交通延误即时更新');render();}} else if(g==='online'){state.profile.online=el.checked;cancelBackground();if(el.checked)backgroundRefresh('open');}else if(g==='days'){state.profile.days=+el.value;}else if(g==='statusNote'){state.status.note=el.value;}else if(Object.hasOwn(state.profile,g)){state.profile[g]=el.value;}save();});
@@ -1541,10 +1562,26 @@ function shareModal(){
 }
 async function copyShare(){const t=safeShareText();try{await navigator.clipboard.writeText(t);announce('行程已复制');}catch{modal('复制旅行计划','<textarea id="shareFallback" rows="12" readonly>'+esc(t)+'</textarea><p class="tiny">长按全选，然后复制。</p>');$('#shareFallback')?.select();}}
 function downloadShare(){const u=URL.createObjectURL(new Blob([safeShareText()],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='随走旅行计划-'+dateParts().date+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);announce('已生成可分享的行程文本');}
-function aiEnabled(){return !!(aiConsentGiven()&&state.profile.online&&navigator.onLine!==false&&(privateCloud()||(guestActive()&&guest.ready&&guest.aiConfigured&&guest.aiRemaining>0)));}
+function aiEnabled(){
+ const k=privateAIKind(),blocked=['missing','auth','unavailable'].includes(k)||(k==='limit'&&Date.now()-privateAI.at<60000);
+ return !!(aiConsentGiven()&&state.profile.online&&navigator.onLine!==false&&((privateCloud()&&!blocked)||(guestActive()&&guest.ready&&guest.aiConfigured&&guest.aiRemaining>0)));
+}
 function aiModeStatus(){
- if(!state.profile.online||navigator.onLine===false)return '离线 · 本机助手';
- if(privateCloud())return state.profile.aiConsent?'在线 AI · 本机优先':'本机助手 · 可启用 AI';
+ if(navigator.onLine===false)return '手机离线 · 本机助手';
+ if(!state.profile.online)return '联网已关闭 · 本机助手';
+ if(privateCloud()){
+  const k=privateAIKind();
+  if(k==='checking')return '检测在线连接中';
+  if(k==='missing')return '后台未配置 AI · 本机助手';
+  if(k==='auth')return '访问码失效 · 需重新连接';
+  if(k==='unavailable')return '后台停用、到期或暂不可用';
+  if(k==='network')return '在线连接失败 · 本机助手';
+  if(k==='limit'&&Date.now()-privateAI.at<60000)return '在线额度或频率受限';
+  if(!state.profile.aiConsent)return '已保存服务连接 · 待启用 AI';
+  if(k==='working')return 'DeepSeek 在线 · 本机指令优先';
+  if(k==='configured')return '在线 AI 已配置 · 可对话';
+  return '已保存连接 · 待检测';
+ }
  if(guestActive()){
   if(guest.pending&&!guest.ready)return '连接服务中 · 本机可用';
   if(!guest.ready)return '云服务暂不可用 · 本机助手';
@@ -1553,17 +1590,33 @@ function aiModeStatus(){
   if(!aiConsentGiven())return '在线 AI 可启用 · 今日剩 '+guest.aiRemaining+' 次';
   return '在线 AI · 今日剩 '+guest.aiRemaining+'/'+guest.aiLimit+' 次';
  }
- return '本机助手 · 随时调整';
+ return '未连接在线 AI · 本机助手';
 }
-function chatInfoHTML(){return '<span class="chat-dot" aria-hidden="true"></span><span class="chat-mode-text">'+esc(aiModeStatus())+'</span><button type="button" class="mini-link" data-action="ai-settings">'+(!aiConsentGiven()&&(privateCloud()||guest.ready&&guest.aiConfigured)?'启用 AI':'设置')+'</button>';}
+function aiActionLabel(){
+ if(!state.profile.online)return '开启联网';
+ if(!privateCloud()&&!guestActive())return '连接 AI';
+ if(privateCloud()&&privateAIKind()==='auth')return '重新连接';
+ if(!aiConsentGiven()&&(privateCloud()||guest.ready&&guest.aiConfigured))return '启用 AI';
+ return '设置';
+}
+function chatInfoHTML(){return '<span class="chat-dot" aria-hidden="true"></span><span class="chat-mode-text">'+esc(aiModeStatus())+'</span><button type="button" class="mini-link" data-action="ai-settings">'+esc(aiActionLabel())+'</button>';}
 function aiSettings(){
- const fromChat=!!$('#chatForm');
- const note='启用在线 AI 后，你发送的消息、最近几条对话、城市、目标、行程与天气概况会提交给 DeepSeek。不会主动发送定位坐标、访问码或完整聊天历史。请不要输入身份证、电话或预订号码。';
- const body='<p class="muted">'+esc(aiModeStatus())+'</p><p class="tiny">'+esc(note)+'</p><div class="hint">简单指令优先在本机运行，不占在线额度。免费访客每个浏览器每天最多 5 次在线 AI，受全站额度与服务状态限制；用完后继续使用本机助手。</div>'+
- (aiConsentGiven()?btn('ai-consent-off','关闭在线 AI','light block'):btn('ai-consent-on','同意并启用在线 AI','primary block'))+
- (guestActive()?'<details class="details"><summary>其他服务连接</summary>'+btn('connection','个人 / 邀请服务设置','light block')+'</details>':btn('connection','设置服务连接','light block'))+
- (fromChat?btn('ai-back-chat','返回对话','light block'):btn('close-modal','完成','light block'));
- modal('AI 行程助手',body);
+ const note='在线 AI 会把你发送的消息、最近几条对话、城市、目标、行程与天气概况提交给 DeepSeek。不主动发送定位坐标、访问码或完整聊天历史。请不要输入身份证、电话或预订号码。';
+ let body='<p class="hint">'+esc(aiModeStatus())+'</p>';
+ if(!state.profile.online)body+=btn('ai-network-on','开启联网','primary block');
+ if(navigator.onLine===false)body+='<p class="tiny">手机当前没有网络，请恢复网络后再试。</p>';
+ if(!privateCloud()&&!guestActive()){
+  body+='<p class="muted">后台已经配置 DeepSeek，不等于这台手机已连接。个人测试版需要在每台手机首次使用时验证一次腾讯云函数地址和个人测试访问码。配置只留在本机。</p>'+btn('ai-connect','连接在线 AI','primary block');
+ }else{
+  if(privateCloud())body+=btn('ai-check','检测在线连接','light block');
+  if(privateCloud()&&['auth','missing','unavailable','network'].includes(privateAIKind()))body+='<p class="tiny">'+(privateAIKind()==='missing'?'云函数未返回已配置模型的状态，请检查后台模型配置。':privateAIKind()==='auth'?'请重新验证本机个人访问码。':'如果连接持续失败，请检查云函数状态、测试期限和网络。')+'</p>';
+  body+='<p class="tiny">'+esc(note)+'</p>'+
+   (aiConsentGiven()?btn('ai-consent-off','关闭在线 AI','light block'):btn('ai-consent-on','同意并启用在线 AI','primary block'));
+  if(guestActive())body+='<p class="tiny">访客每个浏览器每天最多 5 次在线请求，受全站额度限制。简单指令优先本机完成。</p><details class="details"><summary>其他服务连接</summary>'+btn('ai-connect','个人 / 邀请服务设置','light block')+'</details>';
+  else body+=btn('ai-connect','修改个人服务连接','light block');
+ }
+ body+=state.trip?btn('ai-back-chat','返回对话','light block'):btn('close-modal','完成','light block');
+ modal('在线 AI 连接',body);
 }
 function modelContext(text){
  const t=state.trip,st=state.status;
@@ -1608,6 +1661,95 @@ function applyModelActions(actions){
  }
  return reports;
 }
+function parseNamedRequest(message){
+ const raw=String(message||'').trim();
+ if(!raw||raw.length>110||/[?？]|然后|之后|再去|再到|顺便|但是|不过|并且|或者|还是|怎么|如何|能不能|可不可以|是否|门票|几点|开门吗|营业吗|开放吗|可以吗/.test(raw))return null;
+ let t=raw.replace(/[。！!]+$/,'').replace(/^(?:麻烦你帮我|麻烦帮我|请帮我|帮我|麻烦你|请)\s*/,'');
+ const explicitDate=/今天|明天|后天|第\s*(?:\d+|[一二两三四五六七八九十]+)\s*天/.test(t);
+ const now=/现在|马上|这会儿/.test(t),day=now&&!explicitDate?(state.status.arrived?currentDay():state.activeDay):chatDay(t);
+ const tm=chatTime(t),explicitTime=tm!==null;
+ t=t.replace(/今天|明天|后天|现在|马上|这会儿|第\s*(?:\d+|[一二两三四五六七八九十]+)\s*天/g,'').replace(/(?:凌晨|早上|上午|中午|下午|傍晚|晚上)?\s*(?:\d{1,2}[:：]\d{2}|(?:\d{1,2}|[一二两三四五六七八九十]+)(?:点|时)(?:半|\d{1,2}分?)?)/g,'').trim();
+ const strong=/一定要|必须|最想|务必|优先|我要|我一定|马上|现在/.test(raw);
+ const m=t.match(/^(?:我|我们)?\s*(?:(?:一定要|必须|最想|想要|想|要|准备|打算|希望|计划|决定|优先|也想|也要)\s*)?(?:去一趟|去|到|参观|逛|游览|打卡|看看|拜访|前往)\s*(.+)$/)||t.match(/^(?:我|我们)?\s*(?:添加|新增|增加|加上|加入|安排|安排去)\s*(.+?)(?:到行程|进计划|进行程|加到行程)?$/);
+ if(!m)return null;
+ let name=chatName(m[1]).replace(/^(?:去一趟|去|到|参观|游览|打卡)\s*/,'').replace(/(?:到行程|进行程|加入行程|进计划|安排一下|一趟|一圈|吧|一下)$/,'').trim();
+ if(!name||name.length<2||name.length>80||/[，,、；;。！!？?]|想去|要去|一起去|和.+去|目标|改到|换成|不去|不想|不要|找朋友|见朋友|上课|办事/.test(name)||/^(?:吃|喝|找|买|玩|休息|住宿|住下|逛街|拍照|看电影|散步|附近)/.test(name)||/^(?:那里|那儿|这里|这儿|这个地方|那个地方|一个地方|一个地点|别的地方|其他地方|下一站|下一个地点|上一个地方)$/.test(name))return null;
+ // Generic preferences such as “去博物馆” continue through the existing category/model path.
+ if(/^(?:当地|本地|特色|一个|一家|一处|室内)?(?:美食|餐厅|餐馆|饭店|公园|景点|景区|博物馆|美术馆|展览|商场|自然|购物|小吃|咖啡馆|海滩|学校|大学|学院|医院|酒店|住宿|厕所|高铁站|火车站|地铁站|机场|室内活动|户外活动)$/.test(name))return null;
+ return {name,day,tm,explicitDate:explicitDate||now,explicitTime,strong:strong||now};
+}
+function requestedSlot(x,d,dur,tm=null,omit=null){
+ if(d<0||d>=state.trip.days||!Number.isInteger(d))return null;
+ if(!x.indoor&&severe(weatherFor(d)))return null;
+ if(tm===null)return goalSlot(x,d,dur,omit);
+ const w=adaptiveWindow(d,state.trip.city,true);if(!Number.isInteger(tm)||tm<w.start||tm+dur>w.end||goalConflict(x,d,tm,dur,omit))return null;
+ const all=items(d).filter(y=>y!==x&&y!==omit&&y.included&&!y.postponed);
+ for(const y of all){const gap=coord(x)&&coord(y)?travelTime(y,x,state.profile.transport):10;if(tm<minutes(y.time)+Number(y.duration)+gap&&tm+dur+gap>minutes(y.time))return null;}
+ return tm;
+}
+async function requestedPlaceIntent(message){
+ const req=parseNamedRequest(message);if(!req||!state.trip)return null;
+ const {name,day,tm,explicitDate,explicitTime,strong}=req;
+ if(!Number.isInteger(day)||day<0||day>=state.trip.days)return '这次旅行共 '+state.trip.days+' 天，请选行程范围内的日期。';
+ if(Number.isNaN(tm))return '这个时间不正确，请检查后再说一次。';
+ const key=placeKey(name),other=(state.otherCities||[]).find(row=>row.trip?.city?.name&&row.trip.city.name!==state.trip.city.name&&name.startsWith(row.trip.city.name.replace(/市$/,'')));
+ if(other)return '“'+name+'”似乎属于'+other.trip.city.name+'。请先切换到那座城市的行程，再让我安排，避免放错城市。';
+ let g=goals().find(v=>goalKey(v.text)===goalKey(name));
+ if(g?.done)return '「'+name+'」这个目标已完成。若要再次前往，请先在目标中取消完成。';
+ let matches=(state.trip.items||[]).filter(x=>placeKey(x.name)===key||g&&goalPlace(g,x));
+ if(matches.length>1){const active=matches.filter(x=>x.included&&!x.postponed);if(active.length===1)matches=active;else return '行程里有多个「'+name+'」，请说明想安排哪一天的那一项。';}
+ let x=matches[0];
+ if(x?.done)return '「'+x.name+'」已完成，原记录不会被改动。';
+ if(x?.locked)return '「'+x.name+'」已锁定在第 '+(x.day+1)+' 天 '+x.time+'，没有改变安排。';
+ // If the same user-supplied stop is requested again after connecting, try to resolve it.
+ // Never overwrite it with a merely similar or ambiguous map result.
+ if(x&&/未核实|待核实/.test(x.source||'')&&hasMapService()&&state.profile.online&&navigator.onLine!==false){
+  const hits=(await lookupNamedPlace(name,state.trip.city)).filter(p=>placeKey(p.name)===key);
+  if(hits.length===1){
+   const p=hits[0],old=state.data.places;
+   state.data.places={...(old||{cityKey:state.trip.city.key,at:null}),list:mergePlaces(hits,old?.list||[]),source:old?.source||'高德地图'};
+   Object.assign(x,{placeId:p.id,system:p.system,lat:p.lat,lon:p.lon,source:p.source,opening:p.opening||'',openingAt:p.openingAt,citycode:p.citycode,mapSource:p.url||'',type:p.type,indoor:!!p.indoor,note:'已核实地图地点；开放及入场条件仍需确认'});
+   forgetGuide();state.data.route=null;
+  }
+ }
+ if(x?.included&&!x.postponed&&(!explicitDate||x.day===day)&&(!explicitTime||minutes(x.time)===tm)){
+  if(!g&&addGoal(name))g=goals().find(v=>goalKey(v.text)===goalKey(name));
+  if(g)g.itemId=x.id;
+  state.activeDay=x.day;
+  return '「'+x.name+'」已在第 '+(x.day+1)+' 天 '+x.time+' 的行程中'+(g?'，并已保留为旅行目标':'')+'，没有重复添加。'+(/未核实|待核实/.test(x.source||'')?' 地点及开放仍需核实。':['closed','outside'].includes(hoursCheck(x.opening,minutes(x.time),0))?' 地图显示安排时段可能不开放，请先核实或换时间。':'');
+ }
+ const oldDate=x?.day;
+ let unverified=x&&/未核实|待核实/.test(x.source||'');
+ if(!x){
+  const result=await chatPlace(name,day);
+  if(!result.place&&!result.unknown){
+   if(!g&&addGoal(name))g=goals().find(v=>goalKey(v.text)===goalKey(name));
+   return (g?'已记下目标「'+name+'」。':'')+result.error;
+  }
+  const p=result.place||{name,type:'custom',source:'用户指定（未核实）',search:name,indoor:false};
+  unverified=!result.place||/未核实|待核实/.test(p.source||'');
+  x=makeItem(p,day,0,items(day).length,unverified?'用户明确指定；地点坐标、开放及入场规定待核实':'用户希望前往；开放及预约信息需核实');
+ }
+ if(!g){if(!addGoal(name))return '旅行目标已达 20 项，请先整理目标，再将「'+name+'」列为优先项。';g=goals().find(v=>goalKey(v.text)===goalKey(name));}
+ const dur=Math.max(10,Math.min(720,Number(x.duration)||60));
+ const days=explicitDate||explicitTime?[day]:Array.from({length:state.trip.days},(_,i)=>(day+i)%state.trip.days);
+ let slot=null,omit=null;
+ for(const d of days){const n=requestedSlot(x,d,dur,tm);if(n!==null){slot={d,n};break;}}
+ // Strongly expressed destination: may temporarily defer an ordinary stop, never a goal, meal or fixed item.
+ if(!slot&&strong){
+  for(const d of days){
+   const alternatives=items(d).filter(y=>y!==x&&y.included&&!y.postponed&&!y.locked&&!y.done&&y.type!=='food'&&!protectedGoal(y)).sort((a,b)=>minutes(b.time)-minutes(a.time));
+   for(const y of alternatives){const n=requestedSlot(x,d,dur,tm,y);if(n!==null){slot={d,n};omit=y;break;}}
+   if(slot)break;
+  }
+ }
+ if(!slot)return '已把「'+name+'」记录为此行目标。'+(unverified?'地点尚未核实；':'')+'当前没有符合时间、天气和其他安排的空档，'+(x.included&&state.trip.items.includes(x)&&!x.postponed?'原时段保持不变。':'目标不会被丢掉，可在此行目标中重新安排。');
+ const err=placeGoal(g,x,slot.d,slot.n,dur,omit);if(err)return '已保存目标「'+name+'」，暂未改变行程：'+err;
+ if(oldDate!==undefined)sortDay(oldDate);
+ state.activeDay=slot.d;state.data.route=null;forgetGuide();
+ return '已'+(oldDate===undefined?'加入':'调整')+'第 '+(slot.d+1)+' 天 '+x.time+'：'+x.name+'。\n已列为此行目标，优先保留。'+(omit?'\n暂缓普通活动「'+omit.name+'」，未删除。':'')+(unverified?'\n地点、开放及入场条件待核实，出发前请在行程中点高德确认。':'\n开放、预约和入场条件以实际公告为准。');
+}
+
 async function enhancedIntent(text){
  const goalMessage=scheduleGoalMessage(text.trim());if(goalMessage!==null)return goalMessage;
  const t=text.trim();
@@ -1619,9 +1761,11 @@ async function enhancedIntent(text){
  if(cancel){const key=goalKey(cancel[1]),matches=goals().filter(g=>goalKey(g.text)===key);if(matches.length!==1)return '未能唯一匹配目标，请说「取消目标：完整目标名称」。';state.profile.goals=goals().filter(g=>g.id!==matches[0].id);return '已取消目标「'+matches[0].text+'」。原有活动仍保留，可另外要求移出。';}
  if(/^(?:优先安排全部目标|优先完成目标|帮我优先完成目标|重新安排目标)$/.test(t)){const n=planGoals();replan('优先旅行目标');return '已优先重新安排目标，新增或恢复 '+n+' 项。未安排目标仍保留。\n'+chatSummary();}
  if(/^(?:撤销|取消刚才|恢复刚才|恢复上一步)/.test(t))return basicChatIntent(t);
+ const named=await requestedPlaceIntent(t);if(named!==null)return named;
  // 单一、明确的指令先由本机处理，复合要求交给在线模型。
  const direct=/^(?:我饿了|我有点累，少走路|我有点累|我很累|累了|少走路|我不饿|我吃饱了|先吃饭|下雨了，改室内|下雨了|今天多安排美食|今天去哪|明天去哪|查看行程|查看今天|查看明天|堵车了|坐地铁|打车|推迟[0-9]+分钟|(?:仍添加|确认添加)\s*[^，。？！、；]{1,60}|(?:删除|取消|移除)(?:第[一二三四五六七八九十0-9]+(?:项|站)|下一站)|(?:把|将)?(?:第[一二三四五六七八九十0-9]+(?:项|站)|下一站)(?:移到|改到|挪到)(?:明天|后天|第[一二三四五六七八九十0-9]+天|(?:早上|上午|中午|下午|晚上)?[一二三四五六七八九十0-9]+点半?|[0-9]{1,2}[:：][0-9]{2}))$/;
  const clean=t.replace(/[。！!？?]+$/,'');
+ if(/^(?:我|我们)(?:想|要|想要)(?:先)?(?:去)?吃(?:饭|点东西)$/.test(clean))return basicChatIntent('我饿了');
  if(clean==='查看行程')return chatSummary(); if(direct.test(clean)||state.trip.items.some(x=>['删除','不去','不想去','取消','移除'].some(v=>clean===v+x.name)))return basicChatIntent(clean);
  if(guestActive()&&aiConsentGiven()&&state.profile.online&&(!guest.ready||guest.date!==new Date(Date.now()+8*3600000).toISOString().slice(0,10)))await connectGuest(false);
  if(aiEnabled()){
@@ -1664,7 +1808,11 @@ document.addEventListener('click',async e=>{
  else if(a==='share-text')downloadShare();
  else if(a==='share-save'){save();downloadBackup();}
  else if(a==='ai-settings')aiSettings();
- else if(a==='ai-consent-on'||a==='ai-consent-off'){setAIConsent(a==='ai-consent-on');save();render();if(state.trip)openChat();else closeModal();if(aiConsentGiven())connectGuest(true);}
+ else if(a==='ai-connect'){connectionFromAI=true;connectionModal();}
+ else if(a==='ai-check'){b.disabled=true;b.textContent='检测中…';await checkPrivateAI(true);if(b.isConnected)aiSettings();}
+ else if(a==='ai-network-on'){state.profile.online=true;save();render();aiSettings();connectGuest(true);checkPrivateAI(true);}
+
+ else if(a==='ai-consent-on'||a==='ai-consent-off'){setAIConsent(a==='ai-consent-on');save();render();if(state.trip)openChat();else closeModal();if(aiConsentGiven()){connectGuest(true);checkPrivateAI();}}
  else if(a==='ai-back-chat'){openChat();}
  else if(a==='mobile-chat'){openChat();if(!chatSending)$('#chatText')?.focus({preventScroll:true});}
 });
