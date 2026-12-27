@@ -2077,7 +2077,7 @@ const importHead=(title,back)=>'<div class="import-head">'+ib(back,iconHome('bac
 function sourcePage(){
  return '<div class="collect">'+importHead('导入攻略','home')+'<section class="card"><div class="home-title"><h2>攻略原文</h2>'+ib('demo','填入示例','quiet-action')+'</div><textarea id="tripSource" placeholder="粘贴豆包、DeepSeek 等给出的完整攻略，或自己的笔记。保留日期和换行，方便分天识别。">'+esc(sourceText)+'</textarea><div class="source-tools">'+ib('paste',iconHome('copy',16)+'粘贴','paste-control')+ib('file',iconHome('file',16)+'选文件','paste-control')+'<input hidden type="file" id="guideFile" accept=".txt,.md,text/plain,text/markdown">'+ib('clear','清空','quiet-action')+'<span id="wordcount">'+sourceText.length+' / 10000</span></div></section>'+
  '<div class="soft">默认在本机整理。请先删去手机号、证件号和订单号。分享链接请改为粘贴正文。</div>'+
- (aiEnabled()?'<label class="optin"><input type="checkbox" id="aiImport" '+(aiImport?'checked':'')+'>使用 DeepSeek 辅助提取地点（会发送攻略文字，最多 3 次请求，消耗在线额度）</label>':'<div class="source-tools">可离线导入 · '+esc(aiModeStatus())+btn('ai-settings','AI 设置','light small')+'</div>')+
+ (aiEnabled()?'<label class="optin"><input type="checkbox" id="aiImport" '+(aiImport?'checked':'')+'>使用 DeepSeek 整理（发送原文，最多 3 次）</label>'+ib('check-guide','测试在线识别','quiet-action'):'<div class="source-tools">可离线导入 · '+esc(aiModeStatus())+btn('ai-settings','AI 设置','light small')+'</div>')+
  '<div class="notice" role="alert" id="intakeError"></div><div class="bottom-save">'+ib('parse','整理成行程 →','btn primary block')+'</div></div>';
 }
 const oldSetup=renderSetup;
@@ -2122,6 +2122,7 @@ function placeEvidence(n,city,pool,structured=false){
  if(guideProse.test(n)&&!(/(?:店|酒家|大学|公园|学院|博物馆|纪念馆|图书馆|酒店|餐厅|大桥|美术馆|步行街)$/.test(n)&&!/[的很把想要先让在到都能可]|建议|推荐|适合|必须|提前|分钟|交通方式|计划|路过|不去|参观|附近|当地|体验|游览|游玩|直接|再去|前往|记得|我是|这座/.test(n)))return 'ignore';
  if(/(?:也是|可以|这是|真是|都是|还能|超多|不容|不太|简直|适合|著名的|有很多|很多人|很适合|如需|为您|无需|免费|如果|尽量|优先|按需|一路|这条|相比|悠哉|市内|跟团|注意|适当|一起|都在|都可|市区内|住宿|抵达|来回|留足|体验|办理|入住|行程|穿着|路线|深度|一带|附近|轻松|用时|全程|当地|各种|尽情|集合|包车|前往|出行|换乘|直达|入口处|观赏|排队|可到|天气|玩遍|带娃|建议|有空|路过|一座|必备|提示|出发|建议|适宜|新手|地道|计划|考虑|走路|鞋子|食用|逛完|观景|附近|首选|主要|游玩|经典游|老少皆宜)/.test(n))return 'ignore';
  if(/(?:是|有|能|最|想|喜欢|要去|想去|就去|一起去|推荐去|的|在|建议去|都|选择|途经|你|我|随便|适合|可去|遇见|最爱|好吃|很|或者|可以去|顺路|很棒|途径|记得|很多|穿过|找家|逛完|周围|其他|好好|好像|只去|不去|导航到|前往|不如|租车|悠闲|适合|不太|都是|看看|逛一逛|逛逛|各种|来到|餐后|下来|住在|离开|下车|到达|天花板|注意|带上|主要|补充|不想|附近|就近|特色|打卡|慢慢|之都|各个|不同|建议|通往|为你|首站|第三站|首日|首选|怎么玩|出门|晚点|吃完|品味|日均|游玩|抵达|美好|直接去|找个|两座|地方|依次|入住|回到|去往|值得|远离|安排|不用|预计)/.test(n)&&!/^(?:有间|有家|有一家|在地|我家|最忆|有熊)/.test(n))return 'ignore';
+ if(/(?:非常|挺|是一|是一座|总之|惬意|气候|温度|宜人|秀丽|日程|带给|用餐|无论|路边|赶路|路上|可以|必打卡|拍出|推荐|尽享|慢节奏|悠闲地|很适合|不错的|海风|风土|表演|讲解|闲逛|从容|徒步|基本上|别忘了|周一|闭园|请勿|全是|别错过|没必要|更适合|散心|吃喝|充足|排满|走走|夕阳|尽量|休闲|结合|融入|兼顾|交通方便|都可|很多|不要|避免|不要错过|气息|睡到|多留|看完|附近|线路|休息|省心|不累|结束|散步|打车|交通|地道|错峰|别去|浪漫|半天|攻略|天数|路线|行程|晚点|不适合|全天|体验|二选一|换乘|提醒|温馨|市内|出片|首选|备选|途经|挑选|都有|晴天|下雨|不含|预留|海岛游|旅游城市|沿海城市|海滨城市|特色美食|目的地|城市$)/.test(n)&&!/(?:博物馆|纪念馆|公园|大学|学院|门店|分店)$/.test(n))return 'ignore';
  if(proper&&n.length<=26||/^(?:[\w.]+ ){1,5}(?:Museum|Park|Tower|Station|Temple|Beach|Hotel|Square)$/i.test(n))return 'stop';
  return structured&&n.length<=16?'maybe':'ignore';
 }
@@ -2249,7 +2250,8 @@ function readGuide(raw,mode){
    if(!tm&&!hadDay&&mode==='idea')continue;
    if(/(?:[^\s]或(?:者)?[^\s]|二选一)/.test(seg))continue;
    const n=unpackStop(seg,pool);
-   const confidence=placeEvidence(n,city,pool,structured||!!part||!!tm||hadDay);
+   let confidence=placeEvidence(n,city,pool,structured||!!part||!!tm||hadDay);
+   if(confidence==='stop'&&!pool.some(p=>p.name===n)&&!tm&&!part&&!/→|->|=>|[+&、]|^[\d一二三四五六七八九十]+[.、]|打卡|去|游览|参观|抵达|前往|必去|入住|路线|行程/.test(line)&&/(?:推荐|例如|比如|介绍|可以|不错|适合|爱好|周边|顺便|好吃|喜欢|很多|历史|距离|附近|非常|特别|十分|值得|拍照|免费|预约|门票|元起|住宿|别忘|还有|也有|之一|著名|感受|大约|步行|当地|比较|备选|可选|可去|人多|挺好|绝佳|是个|是一个|小时|好逛|景色|人均)/.test(seg))confidence='maybe';
    const seq=sequence++;
    if(confidence!=='stop'){
     if((confidence==='maybe'||confidence==='vague')&&uncertain.length<40&&!uncertain.some(x=>x.day===day&&x.name===n)&&!['早餐','午餐','晚餐','酒店','餐厅','市区','交通','美食','住宿','机场','海鲜','小吃','景点','民宿','咖啡','当地特色小吃'].includes(n)){
@@ -2289,14 +2291,14 @@ function scheduleDraft(d){
    r.time=clock(start);r.warning=[];
    if(start<end)r.warning.push('时间重叠');else if(start<end+gap)r.warning.push('路程时间可能不足');
    if(start+r.dur>1440)r.warning.push('超过当天');
-   if(['closed','outside','tight'].includes(hoursCheck(p?.opening,start,0)))r.warning.push('按今日营业标签可能不开放');
+   if(plusDate(d.start,i)===dateParts('Asia/Shanghai').date&&p?.openingAt&&Date.now()-p.openingAt<1800000&&['closed','outside','tight'].includes(hoursCheck(p?.opening,start,0)))r.warning.push('按今日营业标签可能不开放');
    r.gap=gap;end=Math.max(end,start+r.dur);prev=r;
   }
  }
 }
 function rowInfo(r,d,i){
- let src=r.point?'高德已匹配':guidePoint(r,d)?'本地精选 · 非实时':'地点待核实';
- return '<span>'+src+' · '+(r.tm?'指定':'估算')+(r.gap?' · 路程预留 '+r.gap+' 分':'')+'</span>'+ib('edit-station',r.dur+' 分钟 · 编辑','','data-index="'+i+'"')+
+ let src=r.point?(r.mapStatus||'高德地点'):r.mapStatus||(guidePoint(r,d)?'本地精选':'未核实');
+ return (r.choices?.length?ib('choose-map','选地址','btn secondary small','data-index="'+i+'"'):'')+'<span>'+esc(src)+' · '+(r.tm?'指定':'估算')+(r.gap?' · 路程预留 '+r.gap+' 分':'')+'</span>'+ib('edit-station',r.dur+' 分钟 · 编辑','','data-index="'+i+'"')+
  ib('remove-stop','移除','','data-index="'+i+'"')+(r.warning.length?'<span class="warn">'+esc(r.warning.join('，'))+'</span>':'')+(r.point?.address?'<span>'+esc(r.point.address)+'</span>':'');
 }
 const dayOpts=(v,n=10)=>Array.from({length:n},(_,i)=>'<option value="'+(i+1)+'" '+(v===i+1?'selected':'')+'>'+(i+1)+' 天</option>').join('');
@@ -2316,7 +2318,7 @@ function reviewPage(){
  '<div class="card"><div class="home-title"><h2>旅行目标 · '+goalsCount+'</h2>'+ib('more-goals','＋ 添加','quiet-action')+'</div><div class="muted">点地点旁的星标保留必去项，移除站点仍会保留目标。</div>'+
  '<div class="chips" style="margin-top:8px">'+d.rows.filter(r=>r.goal).map(r=>ib('star','★ '+esc(r.name)+' ×','chip selected','data-index="'+d.rows.indexOf(r)+'"')).join('')+d.extra.map((g,i)=>ib('drop-goal',esc(g)+' · 待安排 ×','chip selected','data-index="'+i+'"')).join('')+'</div></div>'+
  (d.preference?'<div class="card"><h2>根据想法生成</h2><p>将按'+esc(d.p.prefs.map(k=>TYPES[k][1]).join('、'))+'和旅行目标安排每天的路线。</p><p class="muted">地点不足时会保留待选项，稍后可继续对话修改。</p></div>':
- '<div class="card"><div class="home-title"><h2>'+d.rows.length+' 站 · 分日路线</h2>'+ib('verify','高德核实','btn secondary small')+'</div><p class="muted">核实会发送城市和地点名，每次最多查 12 处。只采纳唯一同名结果；营业、预约以当天公告为准。无坐标时每段暂留 20 分钟。</p>'+
+ '<div class="card"><div class="home-title"><h2>'+d.rows.length+' 站 · <span id="verifiedTotal">'+d.rows.filter(x=>!!x.point).length+'</span> 站已匹配</h2>'+ib('verify','高德核实','btn secondary small')+'</div><p class="muted">仅查城市和地点名，每次最多 12 处。无坐标时路程暂估 20 分钟。</p>'+
  ib('sort',d.beforeSort?'恢复原顺序':'按距离优化顺序','btn light block')+(d.mapReport?'<div class="hint">'+esc(d.mapReport)+'</div>':'')+'</div>'+
  Array.from({length:d.days},(_,day)=>'<div class="card"><div class="home-title"><h2>第 '+(day+1)+' 天</h2><span class="muted">'+esc(shortDate(plusDate(d.start,day)))+'</span></div>'+
  d.rows.map((r,i)=>r.day!==day?'':'<div class="review-row"><div class="place-edit"><input aria-label="出发时间" inputmode="numeric" data-time="'+i+'" maxlength="5" value="'+esc(r.time)+'"><input aria-label="地点名称" data-name="'+i+'" maxlength="80" value="'+esc(r.name)+'">'+ib('star',r.goal?'★':'☆','star-goal','aria-label="设为旅行目标" aria-pressed="'+!!r.goal+'" data-index="'+i+'"')+'</div><div class="row-info" id="ri'+i+'">'+rowInfo(r,d,i)+'</div></div>').join('')+
@@ -2346,9 +2348,9 @@ function guideState(d){
   const stations=d.rows.filter(r=>r.day===day);
   stations.forEach((r,i)=>{
    const p=guidePoint(r,d)||{name:r.name,type:r.type,source:r.placeholder?'待选地点':'攻略导入（未核实）',search:r.name,indoor:false};
-   const x=makeItem(p,day,minutes(r.time),i,[r.memo,...r.warning,r.tm?'攻略指定时间':'建议时间，出发前请核实'].filter(Boolean).join(' · '));
-   x.type=r.type;x.duration=r.dur;x.manual=!r.placeholder&&!!r.tm;t.items.push(x);
-   if(r.goal&&!next.profile.goals.some(g=>goalKey(g.text)===goalKey(r.name)))next.profile.goals.push({id:uid(),text:r.name,done:false,itemId:x.id});
+   const x=makeItem(p,day,minutes(r.time),i,[r.importName?'原文：'+r.importName:'',r.memo,...r.warning,r.tm?'攻略指定时间':'建议时间，出发前请核实'].filter(Boolean).join(' · '));
+   if(r.checked&&!r.point)x.source='攻略导入（未核实）';x.type=r.type;x.duration=r.dur;x.manual=!r.placeholder&&!!r.tm;t.items.push(x);
+   if(r.goal&&!next.profile.goals.some(g=>goalKey(g.text)===goalKey(r.importName||r.name)))next.profile.goals.push({id:uid(),text:r.importName||r.name,done:false,itemId:x.id});
   });
  }
  for(const text of d.extra)if(!next.profile.goals.some(g=>goalKey(g.text)===goalKey(text)))next.profile.goals.push({id:uid(),text,done:false,queue:true});
@@ -2359,6 +2361,8 @@ function commitGuide(){
  if(!d.rows.length)throw Error(d.uncertain?.length?'请先展开“待确认的地点”，补全至少一站。':'请先添加至少一个地点。');
  if(d.rows.some(r=>r.warning.includes('超过当天')))throw Error('有活动跨过午夜，请调整时间或移到另一天。');
  if(d.rows.some(r=>r.warning.length)&&!confirm('行程中有时间或营业冲突，仍要按当前安排保存吗？'))return;
+ const doubtful=d.rows.filter(x=>!x.point&&!x.placeholder&&(x.checked||!guidePoint(x,d)));
+ if(doubtful.length&&!confirm(doubtful.length+' 站尚未匹配地图，是否标为待核实并保存？'))return;
  const next=guideState(d);next.otherCities=allCities().map(citySnapshot);
  if(!commitTravelChange(next))return;
  draft=null;sourceText='';idea='';landing='home';aiImport=false;announce('已保存新旅行，可继续对话调整');backgroundRefresh('open');
@@ -2390,27 +2394,101 @@ async function buildFromIdea(){
   if(finishImport(id))goIntake('review');
  }catch(e){if(finishImport(id))intakeError('生成失败，请核对城市或稍后重试。')}
 }
+
+function mapName(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[\s·]/g,'')}
+function cityName(s){return mapName(s).replace(/市$/,'')}
+async function verifyName(name,city){
+ try{
+  const result=await amap('/v5/place/text',{region:city.name,city_limit:true,keywords:name,show_fields:'business',page_size:8});
+  if(!Array.isArray(result.pois))return {status:'查询失败'};
+  const exact=new Map(),similar=new Map();let wrong=false,missing=false;
+  for(const v of result.pois){
+   if(!v||typeof v.name!=='string'||v.name.length>80)continue;
+   const key=mapName(name),candidate=mapName(v.name),same=key===candidate;
+   if(!same&&(!candidate.includes(key)||/(停车场|售票处|出入口|卫生间|充电站|公交站|地铁站|便利店|垃圾站|派出所|服务台|游客中心|检票口|出站口|码头|接驳车|卫生室|管理处|入口|出口|东门|南门|北门|西门|药店|出租车|公交车站|办公室)/.test(candidate.replace(key,''))))continue;
+   if(!v.id||!String(v.location||'').match(/^\d+(?:\.\d+)?,\d+(?:\.\d+)?$/)){if(same)missing=true;continue} const p=cnPOI(v);if(!p||!coord(p)||!p.id||p.lat===0&&p.lon===0){missing=true;continue}
+   const regions=[v.cityname,v.adname,...(!v.cityname?[v.pname]:[])].filter(x=>typeof x==='string'&&x.trim());
+   if(!regions.some(x=>cityName(x)===cityName(city.name))){if(!regions.length||!v.cityname)missing=true;else wrong=true;continue}
+   if(city.adcode&&v.adcode&&String(city.adcode).slice(0,4)!==String(v.adcode).slice(0,4)){wrong=true;continue}
+   p.address=[v.adname,p.address].filter(x=>typeof x==='string'&&x).join(' · ');
+   if(same)exact.set(p.id,p);else if(p.address)similar.set(p.id,p);
+  }
+  if(exact.size>1||exact.size&&(missing||Number(result.count)>result.pois.length))return {status:'请核对地址',choices:[...exact.values()]};
+  if(exact.size===1&&!missing)return {status:'同城同名',point:[...exact.values()][0]};
+  if(similar.size)return {status:'仅有相似名称',choices:[...similar.values()].slice(0,5)};
+  return {status:missing?'信息不足':wrong?'城市不符':'未找到同名地点'};
+ }catch(e){return {status:e?.status===429?'额度受限':e?.status===401||e?.status===403?'连接失效':'查询失败'}}
+}
+function applyChecked(r,result){
+ r.checked=true;r.mapStatus=result.status;r.choices=result.choices||[];
+ if(result.point){r.point=result.point;r.type=r.point.type;r.placeholder=false}
+}
+function chooseVerified(i){
+ const r=draft?.rows[i];if(!r?.choices?.length)return;
+ modal('选择具体地址','<p class="muted">原文「'+esc(r.name)+'」 · '+esc(draft.city)+'。请核对名称和地址。</p>'+r.choices.map((p,k)=>ib('accept-place',esc(p.name)+'<small>'+esc(p.address||'地址不详，暂不可选')+'</small>','pick','data-index="'+i+'" data-choice="'+k+'" '+(p.address?'':'disabled'))).join(''));
+}
 async function verifyDraft(){
  const d=draft;validateGuide(d);
- if(!state.profile.online||navigator.onLine===false)throw Error('当前离线，联网后可以核实。');
+ if(!state.profile.online||navigator.onLine===false)throw Error('联网后可核实地点。');
  if(!hasMapService()){connectionModal();return}
- const rows=d.rows.filter(r=>!r.point&&!r.placeholder).sort((a,b)=>Number(!!a.checked)-Number(!!b.checked)),batch=rows.slice(0,12);if(!batch.length)throw Error('暂时没有待查询的具体地点。');
- const run=waitImport('正在核实高德地点…'),city=guideCity(d);let hits=0;
+ const groups=new Map();
+ for(const r of d.rows.filter(r=>!r.point&&!r.placeholder&&!r.choices?.length).sort((a,b)=>Number(!!a.checked)-Number(!!b.checked))){
+  const k=mapName(r.name);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);
+ }
+ const batch=[...groups.values()].slice(0,12);if(!batch.length)throw Error('没有待查地点。若有同名地点，请选择地址。');
+ const run=waitImport('正在核实地点…'),city=guideCity(d);
  try{
-  for(let i=0;i<batch.length;i+=3){
+  for(let i=0;i<batch.length;i+=2){
    if(run!==importJob)return;
-   $('#importProgress').textContent='正在核实 '+(i+1)+' / '+batch.length+'…';
-   await Promise.all(batch.slice(i,i+3).map(async r=>{
-    const matches=(await lookupNamedPlace(r.name,city)).filter(p=>placeKey(p.name)===placeKey(r.name));
-    if(run!==importJob)return;
-    if(matches.length===1){r.point=matches[0];r.type=r.point.type;hits++}
-    r.checked=true;
+   $('#importProgress').textContent='高德核实 '+(i+1)+' / '+batch.length;
+   const results=await Promise.all(batch.slice(i,i+2).map(async group=>{
+    const result=await verifyName(group[0].name,city);
+    if(run===importJob)group.forEach(r=>applyChecked(r,result));
+    return result.status
    }));
+   if(results.some(s=>['额度受限','连接失效'].includes(s)))break;
   }
   if(run!==importJob)return;
-  d.mapReport='本次核实 '+hits+' / '+batch.length+' 站。'+(hits<batch.length?'其余结果不唯一、未找到或请求失败，保留原名。':'')+(rows.length>12?'再次点击继续核实。':'');
+  d.mapReport=groups.size>12?'还有地点未查，再点一次继续。':'';
  }finally{if(finishImport(run))draftRefresh()}
 }
+function onlineReason(e){
+ return ({401:'访问码失效',403:'服务拒绝访问',429:'在线额度或频率受限',503:'后台暂不可用',413:'文本过长'})[e?.status]||(e?.name==='AbortError'?'请求超时':e?.message==='ai'||e instanceof SyntaxError?'未返回可核对的地点':'在线请求失败');
+}
+function readStops(j){
+ if(!j?.ok)throw Error('ai');
+ let obj=j.reply;
+ if(typeof obj==='string'){
+  const a=obj.indexOf('{'),b=obj.lastIndexOf('}');
+  if(a<0||b<a)throw Error('ai');
+  obj=JSON.parse(obj.slice(a,b+1));
+ }
+ if(!Array.isArray(obj?.stops)||obj.stops.length>120)throw Error('ai');
+ return obj;
+}
+const sampleCheck='厦门很适合慢慢逛，海边、老街、海岛都能兼顾。\n第一天：09:00 南普陀寺 → 14:00 鼓浪屿。不去沙坡尾。';
+async function checkExtraction(){
+ if(!aiEnabled()||!hasMapService())throw Error('请先在 AI 设置连接服务并启用在线 AI。');
+ if(!confirm('只发送厦门示例，不使用你的攻略。调用 1 次在线 AI 和 2 次高德查询，可能消耗额度。继续吗？'))return;
+ const id=waitImport('正在检查示例…');
+ try{
+  const local=readGuide(sampleCheck,'guide'),city=guideCity(local);
+  const test=assistGuide(sampleCheck,local,id,true).catch(e=>onlineReason(e));
+  const [answer,...matches]=await Promise.all([test,...['南普陀寺','鼓浪屿'].map(n=>verifyName(n,city))]);
+  if(!finishImport(id))return;
+  const lines=['DeepSeek · '+answer,...matches.map((r,i)=>['南普陀寺','鼓浪屿'][i]+' · '+r.status)];
+  modal('示例检查结果','<div class="hint">'+esc(lines.join('\n'))+'</div>'+btn('close-modal','完成','primary block'));
+ }catch(e){if(finishImport(id))intakeError('本次检查未完成')}
+}
+function sourceDay(raw,name,day){
+ let current=1;const parts=raw.normalize('NFKC').replace(dayRE,'\n$& ').split(/\n/);
+ for(const t of parts){
+  dayRE.lastIndex=0;const h=dayRE.exec(t);if(h)current=dayNumber(h[1]||h[2]);
+  if(current===day&&t.includes(name.normalize('NFKC'))&&!isUnsupportedMention(t,name))return true;
+ }
+ return false;
+}
+
 function optimizeGuide(){
  const d=draft;validateGuide(d);
  if(d.beforeSort){d.rows=d.beforeSort;d.beforeSort=null;d.mapReport='已恢复原顺序';draftRefresh();return}
@@ -2435,7 +2513,7 @@ function optimizeGuide(){
 }
 
 
-async function assistGuide(raw,base,run){
+async function assistGuide(raw,base,run,diagnostic=false){
  const lines=raw.split(/\n/),chunks=[];let piece='';
  for(const line of lines){
   const bits=line.match(/[\s\S]{1,2980}/g)||[''];
@@ -2451,25 +2529,29 @@ async function assistGuide(raw,base,run){
   if(input.length>145){context.history=(input.match(/[\s\S]{1,380}/g)||[]).map(t=>({role:'user',text:t}));context.message=context.message.split('资料见下方')[0]+'资料是上面的用户消息。'}
   const j=await proxyJSON(cloudProxy.url,cloudProxy.code,{op:'chat',context},18000);
   if(run!==importJob)return null;
-  if(!j?.ok||typeof j.reply!=='string')throw Error('ai');
-  const reply=j.reply,parsed=JSON.parse(reply.slice(reply.indexOf('{'),reply.lastIndexOf('}')+1));
-  if(!Array.isArray(parsed.stops))throw Error('ai');
+  const parsed=readStops(j);
+  if(diagnostic){
+   const ok=parsed.stops.length===2&&parsed.stops.every((x,k)=>Array.isArray(x)&&x[0]===1&&x[1]===['南普陀寺','鼓浪屿'][k]&&x[2]===['09:00','14:00'][k]&&x[3]===false);
+   return ok?'示例提取正确':'已响应，提取与示例不符';
+  }
   if(!city&&typeof parsed.city==='string'&&parsed.city.length<=30&&input.includes(parsed.city))city=parsed.city;
   for(const x of parsed.stops){
    if(!Array.isArray(x)||x.length<2)continue;
    const [day,name,time,goal]=x;
    if(!Number.isInteger(day)||day<1||day>10||typeof name!=='string'||name.length<2||name.length>60||!input.includes(name)||/[<>{}\n]/.test(name))continue;
    if(placeEvidence(name,city,curatedPlaces({name:city}),true)!=='stop'||isUnsupportedMention(raw,name))continue;
-   if(base&&!base.rows.some(r=>r.name===name)){
+   if(!base?.rows.some(r=>r.name===name)){
+    if(!sourceDay(raw,name,day))continue;
     const lines=raw.normalize('NFKC').split(/[\n。;；]/).filter(l=>l.includes(name.normalize('NFKC')));
     if(!lines.some(l=>!skipIntent.test(l)&&!/(?:二选一|适合|兼顾|例如|比如|交通建议|攻略推荐|作为参考|温馨提示|可去可不去|看情况|推荐理由|不必)/.test(l)&&/(?:第.{1,3}[天日]|day\s*\d|D\d|上午|中午|下午|晚上|早上|傍晚|前往|打卡|游览|必去|去往|先去|参观|抵达|→|\d:\d\d|到达|入住)/i.test(l)))continue;
    }
    if(base?.rows.some(r=>r.name!==name&&r.name.includes(name)&&r.day===day-1))continue;
    if(base?.rows.some(r=>r.name===name&&r.day!==day-1)&&!base.rows.some(r=>r.name===name&&r.day===day-1))continue;
    const tm=typeof time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(time)&&input.normalize('NFKC').split(/[\n。;→,]/).some(v=>v.includes(time)&&v.includes(name.normalize('NFKC')))?time:'';
-   const match=base?.rows.find(r=>r.day===day-1&&placeKey(name)===placeKey(r.name));
+   const same=base?.rows.filter(r=>r.day===day-1&&placeKey(name)===placeKey(r.name))||[];
+   const match=same.find(r=>r.tm===tm)||same[0];
    last=day;
-   if(collected.some(r=>r.day===day-1&&r.name===name&&r.tm===tm))continue;
+   if(collected.some(r=>r.day===day-1&&r.name===name&&r.tm===(match?.tm||tm||'')))continue;
    collected.push({type:chatType(name)||'sight',dur:60,...match,name,day:day-1,tm:match?.tm||tm||'',goal:match?.goal||goal===true&&input.split(/[，,。;；→\n]/).some(v=>v.includes(name)&&/必去|一定要|最想去|必须|必玩|目标/.test(v))});
   }
  }
@@ -2487,10 +2569,20 @@ async function assistGuide(raw,base,run){
    if(collected.length>120)throw Error('incomplete');
   }
   d.uncertain=(d.uncertain||[]).filter(x=>!collected.some(y=>y.day===x.day&&y.name===x.name));
- d.localRows=base?.rows;d.rows=collected;
+ const orderOf=r=>{
+   const text=raw.normalize('NFKC'),marker=new RegExp('(?:第\\s*'+(r.day+1)+'\\s*[天日]|(?:day|d)\\s*0?'+(r.day+1)+'(?!\\d))','i');
+   const n=text.indexOf(r.name.normalize('NFKC'),Math.max(0,text.search(marker)));return n<0?Infinity:n;
+  };
+  const original=base?.rows||[];
+  const merged=original.map(x=>collected.find(y=>x.day===y.day&&mapName(x.name)===mapName(y.name)&&(!x.tm||y.tm===x.tm))||x);
+  for(const y of collected){
+   if(original.some(x=>x.day===y.day&&mapName(x.name)===mapName(y.name)))continue;
+   const i=merged.findIndex(x=>x.day>y.day||x.day===y.day&&orderOf(x)>orderOf(y));merged.splice(i<0?merged.length:i,0,y);
+  }
+  d.rows=merged;
  d.days=Math.max(d.days,...collected.map(r=>r.day+1));d.preference=false;
  d.extra=[...new Set(must)].filter(n=>{const hit=d.rows.find(r=>goalKey(r.name)===goalKey(n));if(hit)hit.goal=true;return !hit});
- d.report='已使用 DeepSeek 辅助提取，请对照原文核实。';return d;
+ d.report='DeepSeek 已提取，本机已核对原文。';return d;
 }
 async function parseTrip(raw,mode,useAI=false){
  if(raw.length>10000)throw Error('超过 10000 字，请分段导入，内容未截断。');
@@ -2499,7 +2591,7 @@ async function parseTrip(raw,mode,useAI=false){
  try{d=readGuide(t,mode)}catch(e){problem=e}
  if(useAI&&aiEnabled()&&!problem?.message.includes('单次支持')){
   const run=waitImport('正在提取地点…');
-  try{d=await assistGuide(t,d,run)}catch(e){if(d)d.report='在线提取不可用或结果不完整，已使用本机整理，请核对。'}
+  try{d=await assistGuide(t,d,run)}catch(e){if(d)d.report=onlineReason(e)+'，已用本机整理。'}
   finally{if(!finishImport(run))return}
  }
  if(!d)throw problem||Error('没有识别到地点，请检查原文。');
@@ -2520,9 +2612,9 @@ document.addEventListener('input',e=>{
  if(el.id==='tripIdea')idea=el.value;
  if(el.id==='tripSource'){sourceText=el.value;$('#wordcount').textContent=sourceText.length+' / 10000'}
  if(!draft||landing!=='review')return;
- if(el.id==='draftCity'){draft.city=el.value.trim();draft.resolved=null;draft.pool=[];draft.weather=null;draft.mapReport='';for(const r of draft.rows){r.point=null;r.checked=false}}
+ if(el.id==='draftCity'){draft.city=el.value.trim();draft.beforeSort=null;draft.resolved=null;draft.pool=[];draft.weather=null;draft.mapReport='';for(const r of draft.rows){if(r.importName){r.name=r.importName;r.importName=''}r.point=null;r.checked=false;r.mapStatus='';r.choices=[]}}
  if(el.id==='draftDate'){draft.start=el.value;draft.dateGuess=false}
- if(el.hasAttribute('data-name')){const r=draft.rows[+el.dataset.name];r.name=el.value.trim();r.point=null;r.checked=false;r.placeholder=false;draft.mapReport='';draft.beforeSort=null}
+ if(el.hasAttribute('data-name')){const r=draft.rows[+el.dataset.name];r.name=el.value.trim();r.importName='';r.point=null;r.checked=false;r.mapStatus='';r.choices=[];r.placeholder=false;draft.mapReport='';draft.beforeSort=null}
 });
 document.addEventListener('change',async e=>{
  const el=e.target;
@@ -2536,6 +2628,7 @@ document.addEventListener('change',async e=>{
   }catch(err){intakeError(err.message)}finally{el.value=''}
  }
  if(!draft||landing!=='review')return;
+ if(el.id==='draftCity'){draft.rows.forEach((r,i)=>{const input=$('[data-name="'+i+'"]');if(input)input.value=r.name})}
  if(el.id==='draftDays'){if(draft.rows.some(r=>r.day>=+el.value)){el.value=draft.days;announce('后几天有活动，请先移动或移除')}else{draft.days=+el.value;draftRefresh()}}
  if(el.hasAttribute('data-time')){
   const r=draft.rows[+el.dataset.time];let v=el.value.trim().replace('：',':').replace(/^(\d{1,2})(\d\d)$/,'$1:$2').replace(/^(\d):/,'0$1:');
@@ -2543,6 +2636,7 @@ document.addEventListener('change',async e=>{
   r.tm=v;draft.beforeSort=null;
  }
  if(el.hasAttribute('data-time')||el.hasAttribute('data-name')||el.id==='draftCity'){
+  const total=$('#verifiedTotal');if(total)total.textContent=draft.rows.filter(x=>!!x.point).length;
   scheduleDraft(draft);const conflicts=draft.rows.filter(r=>r.warning.length).length;$('#conflictReport').textContent=conflicts?conflicts+' 站存在时间或营业冲突，请检查下方标注。':'';draft.rows.forEach((r,i)=>{const v=$('[data-time="'+i+'"]');if(v)v.value=r.time;const info=$('#ri'+i);if(info)info.innerHTML=rowInfo(r,draft,i)});
  }
 });
@@ -2585,6 +2679,9 @@ document.addEventListener('click',async e=>{
   case 'restore-candidate':confirmLoose(d,i);break;
   case 'add-stop':d.rows.push({name:'',day:i,tm:'',dur:60,type:'custom',goal:false});d.beforeSort=null;draftRefresh();$('[data-name="'+(d.rows.length-1)+'"]').focus();break;
   case 'verify':await verifyDraft();break;
+  case 'check-guide':await checkExtraction();break;
+  case 'choose-map':chooseVerified(i);break;
+  case 'accept-place':{const p=r?.choices?.[+b.dataset.choice];if(p&&p.address){if(r.name!==p.name){r.importName=r.importName||r.name;r.name=p.name}applyChecked(r,{point:p,status:'已选地址'});closeModal(false);draftRefresh()}break}
   case 'sort':optimizeGuide();break;
   case 'build-idea':await buildFromIdea();break;
   case 'commit':commitGuide();break;
